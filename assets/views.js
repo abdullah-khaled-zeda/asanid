@@ -1,0 +1,281 @@
+// أسانيد — views part 1: home, books, hadith, chains.
+import {
+  S, CONFIG, getJSON, meta, bookByKey, hadithRecord, personIndex, person, ar, esc, shortName,
+  toast, addFlag, saveAttempt, S as _S
+} from "./app.js";
+
+export { chainsPage, chainPage, narratorsPage, narratorPage, searchPage, verifyPage, searchDocs, docLoc, loadIndex } from "./views2.js";
+export { networkPage, learnPage, quizPage, sourcesPage, ontologyPage, roadmapPage, reviewPage, afterRender } from "./views3.js";
+
+const W = (inner) => `<div class="wrap">${inner}</div>`;
+export const notFound = () => W(`<h1>الصفحة غير موجودة</h1><p><a href="#/">الرجوع للرئيسية</a></p>`);
+
+/* ---------------- shared bits ---------------- */
+const TASH = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+export function chainName(raw) {
+  if (!raw) return "";
+  let s = raw.replace(TASH, "").replace(/\s+/g, " ").trim();
+  if (s.length > 38) s = s.slice(0, 36) + "…";
+  return s;
+}
+export function narrSpan(idx, pid, raw, cands) {
+  if (!pid) {
+    const t = raw ? chainName(raw) : "؟";
+    const c = cands && cands > 1 ? ` (${ar(cands)} احتمالات)` : "";
+    return `<span class="narr unk" title="غير محسوم">${esc(t)}<span class="small">${c}</span></span>`;
+  }
+  const p = idx[pid] || ["؟", null, null, 0, null, 0, "؟"];
+  const cls = p[5] || 0;
+  const label = raw ? chainName(raw) : shortName(p[0]);
+  return `<span class="narr n${cls}" data-pid="${pid}" role="link" tabindex="0">${esc(label)}</span>`;
+}
+
+const TX_LABEL = {
+  haddathana: "حدثنا", haddathani: "حدثني", akhbarana: "أخبرنا", akhbarani: "أخبرني",
+  "an": "عن", "sami'a": "سمعت", "sami'tu": "سمعت", anbaana: "أنبأنا", "w": "و", "qala": "قال"
+};
+export const tx = t => (t && TX_LABEL[t]) ? `<span class="tx">${TX_LABEL[t]}</span>` : "";
+
+export function chainHTML(ch, idx, i) {
+  const links = (ch.l || []).map((l, j) => {
+    const name = narrSpan(idx, l[1], l[0], l[3]);
+    const before = j === 0 ? tx(l[4]) : tx(l[4]);
+    return `${before}${name}`;
+  }).join(" ");
+  const prob = ch.p ? `<span class="badge warn">${esc(ch.p)}</span>` : "";
+  const unres = (ch.l || []).filter(l => !l[1]).length;
+  return `<div class="chain">
+    <div class="chain-head">
+      <span class="cn">السند ${ar(i + 1)} · ${ar((ch.l || []).length)} ${(ch.l || []).length === 1 ? "راوٍ" : "رجال"}${unres ? ` · ${ar(unres)} غير محسوم` : ""}</span>
+      <span>${prob} <button class="btn ghost small rawtoggle" data-i="${i}">النص كما في الأصل</button></span>
+    </div>
+    <div class="chain-flow">${links}</div>
+    <div class="rawtext" data-raw="${i}" hidden>${esc(ch.r || "")}</div>
+  </div>`;
+}
+
+export function gradesHTML(item) {
+  const g = item.g || [];
+  if (!g.length) return `<div class="note">مفيش حكم مسجَّل على الحديث ده في المصدر.${["bukhari", "muslim"].includes(S.curBook) ? " الصحيحان حكمهما مقبول بالإجماع، والمصدر ما بيسجلش حكمًا لكل حديث." : ""}</div>`;
+  return `<div class="card">${g.map(([grade, by]) =>
+    `<div class="grade-row"><span class="grade-val">${esc(grade)}</span><span class="small muted">— قاله ${esc(by)}</span></div>`).join("")}
+    <p class="small muted" style="margin:10px 0 0">الحكم منقول باسم صاحبه من المصدر، والموقع ناقل مش حاكم.</p></div>`;
+}
+
+/* ---------------- home ---------------- */
+export async function booksPage() { return homePage(); }
+
+export async function homePage() {
+  const m = meta();
+  const t = m.totals;
+  const cards = m.books.map((b, i) => `
+    <a class="book-card" href="#/book/${b.key}">
+      <div class="bnum">${ar(i + 1)}</div>
+      <h3>${esc(b.name)}</h3>
+      <div class="bmeta"><span class="chip">${ar(b.count)} حديث</span><span class="chip">${ar(b.chains)} سند</span></div>
+    </a>`).join("");
+  const flags = S.flags.filter(f => f.status !== "closed").length;
+  return W(`
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">الكتب الستة · أسانيدها · رجالها</div>
+        <h1>كل حديث بسنده، وكل راوٍ بترجمته، وكل قول بصاحبه</h1>
+        <p class="lead">تصفح الكتب الستة بالسند مش بالحديث بس: تختار الكتاب، تشوف أسانيده، تدوس على سند تشوف كل أحاديثه ورجاله. وكل حكم وكل ترجمة معروضين بمصدرهم، واللي مش محسوم معروض إنه مش محسوم.</p>
+        <div class="searchbar">
+          <input id="home-q" type="search" placeholder="ابحث في نص الأحاديث… مثال: إنما الأعمال بالنيات">
+          <button class="btn primary" id="home-go">بحث</button>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+          <a class="btn" href="#/verify">تحقق من حديث</a>
+          <a class="btn" href="#/network">شبكة الرواة</a>
+          <a class="btn" href="#/chains">تصفح بالسند</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:10px">أرقام الموقع</h3>
+        <div class="kv">
+          <dt>الأحاديث</dt><dd>${ar(t.hadiths)}</dd>
+          <dt>الأسانيد</dt><dd>${ar(t.chains)}</dd>
+          <dt>حلقات الأسانيد</dt><dd>${ar(t.links)}</dd>
+          <dt>مربوطة براوٍ معيَّن</dt><dd>${ar(t.resolved)} <span class="small muted">(${ar(Math.round(t.resolved / t.links * 100))}٪)</span></dd>
+          <dt>غير محسومة</dt><dd>${ar(t.unresolved)}</dd>
+          <dt>الرواة</dt><dd>${ar(t.narrators)}</dd>
+          <dt>صلات الشيخ والتلميذ</dt><dd>${ar(t.edges)}</dd>
+        </div>
+        ${S.mode === "research" ? `<p class="small muted" style="margin-top:12px">وضع البحث شغّال: حاولت في ${ar(Object.keys(S.attempts).length)} حديث.</p>` : ""}
+        ${!CONFIG.PUBLIC && flags ? `<p class="small" style="margin-top:12px"><a href="#/review">${ar(flags)} وقفة مفتوحة في المراجعة</a></p>` : ""}
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><b>${ar(t.hadiths)}</b><span>حديث في الكتب الستة</span></div>
+      <div class="stat"><b>${ar(t.chains)}</b><span>سند مسرود</span></div>
+      <div class="stat"><b>${ar(t.narrators)}</b><span>راويًا في الشبكة</span></div>
+      <div class="stat"><b>${ar(t.edges)}</b><span>صلة شيخ وتلميذ</span></div>
+    </div>
+  </section>
+
+  <div class="section-head"><h2>الكتب الستة</h2><a class="small" href="#/books">كل التفاصيل</a></div>
+  <div class="book-grid">${cards}</div>
+
+  <div class="section-head"><h2>ابدأ من هنا</h2></div>
+  <div class="grid three">
+    <a class="card" href="#/chains"><h3>تصفح بالسند</h3><p class="small muted">اختار الكتاب، شوف أسانيده، ودوس على سند تشوف كل أحاديثه ورجاله — مناسب للحفظ.</p></a>
+    <a class="card" href="#/narrators"><h3>الرواة</h3><p class="small muted">ترجمة كل راوٍ من تقريب التهذيب: طبقتُه، سنة وفاته، وقول الناقد فيه، وكل صيغة ورد بيها.</p></a>
+    <a class="card" href="#/network"><h3>شبكة الرواة</h3><p class="small muted">جراف تفاعلي: مين شيخ مين ومين تلميذه، مبني على معرّفات الرواة مش على تشابه الأسماء.</p></a>
+  </div>`);
+}
+
+/* ---------------- book page ---------------- */
+export async function bookPage({ parts }) {
+  const key = parts[1];
+  const b = bookByKey(key);
+  if (!b) return notFound();
+  const [list, sections] = await Promise.all([getJSON(`books/${key}/list.json`), getJSON(`books/${key}/sections.json`)]);
+  const secMap = new Map(sections);
+  const q = new URLSearchParams(location.hash.split("?")[1] || "");
+  const sec = q.get("s");
+  const page = +(q.get("p") || 0);
+  const PAGE = 80;
+  let rows = list.map((x, i) => ({ ...x, i }));
+  if (sec) rows = rows.filter(x => String(x.s) === String(sec));
+  const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
+  const secOpts = sections.map(([n, t]) => `<option value="${n}" ${String(n) === String(sec) ? "selected" : ""}>${esc(t).slice(0, 70)}</option>`).join("");
+  return W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / ${esc(b.name)}</div>
+    <h1>${esc(b.name)}</h1>
+    <p class="muted">${ar(b.count)} حديث · ${ar(b.chains)} سند · ${ar(b.withChain)} حديث بسند · ${ar(b.sections)} باب</p>
+    <div class="filters">
+      <select id="sec-filter"><option value="">كل الأبواب</option>${secOpts}</select>
+      <a class="btn" href="#/chains?b=${key}">أسانيد الكتاب</a>
+    </div>
+    <div class="rowlist">
+      ${slice.map(x => `<a href="#/hadith/${key}/${x.n}">
+        <div class="r1"><span class="numtag">${ar(x.n)}</span>${esc(x.t)}…</div>
+        <div class="r2">${x.s ? esc((secMap.get(x.s) || "").slice(0, 80)) : ""} ${x.c ? `· ${ar(x.c)} سند` : "· بدون سند"} ${x.g ? `· ${esc(x.g[0])}` : ""}</div>
+      </a>`).join("")}
+    </div>
+    <div class="loadmore">
+      ${page > 0 ? `<a class="btn" href="#/book/${key}?${sec ? "s=" + sec + "&" : ""}p=${page - 1}">السابق</a>` : ""}
+      <span class="small muted" style="align-self:center">${ar(page * PAGE + 1)}–${ar(Math.min(rows.length, (page + 1) * PAGE))} من ${ar(rows.length)}</span>
+      ${(page + 1) * PAGE < rows.length ? `<a class="btn" href="#/book/${key}?${sec ? "s=" + sec + "&" : ""}p=${page + 1}">التالي</a>` : ""}
+    </div>`);
+}
+
+/* ---------------- hadith page ---------------- */
+export async function hadithPage({ parts, app }) {
+  const [key, num] = [parts[1], parts[2]];
+  const rec = await hadithRecord(key, num);
+  if (!rec) return notFound();
+  const idx = await personIndex();
+  S.curBook = key;
+  const { book, item, chains, ix } = rec;
+  const ak = `${key}:${num}`;
+  const attempted = S.attempts[ak];
+  const research = S.mode === "research";
+  const summary = `
+    <div class="card">
+      <h3 style="margin-bottom:6px">الخلاصة</h3>
+      ${gradesHTML(item)}
+      <p class="small muted" style="margin-top:12px">عدد الطرق: ${ar(chains.length)}. ${chains.some(c => c.p) ? "بعض الطرق في المصدر مذكور عنها سبب عدم اتصالها." : ""}</p>
+    </div>`;
+  const locked = research && !attempted ? `
+    <div class="lock" id="lockbox">
+      <h3>الخلاصة مقفولة — وضع البحث</h3>
+      <p class="small muted">اقرا الأسانيد والطرق الأول، وحدد إنت أقوى طريق في نظرك، وبعدها افتح الخلاصة.</p>
+      <div class="attempt">
+        <label for="pick">أقوى طريق عندك</label>
+        <select id="pick">${chains.map((c, i) => `<option value="${i}">السند ${ar(i + 1)} — ${ar((c.l || []).length)} رجل</option>`).join("")}</select>
+        <label for="note" style="margin-top:10px">ملاحظتك (اختياري)</label>
+        <textarea id="note" placeholder="ليه اخترت الطريق ده؟ إيه اللي وقفت عنده؟"></textarea>
+        <button class="btn primary" id="unlock" style="margin-top:10px">فتح الخلاصة</button>
+      </div>
+    </div>` : summary;
+
+  const html = W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / <a href="#/book/${key}">${esc(book.name)}</a> / حديث ${ar(num)}</div>
+    <div class="hadith-head">
+      <h1>${esc(book.name)} — حديث ${ar(num)}</h1>
+      <div>
+        <button class="btn ghost" id="flag-btn">علّم وقفة</button>
+        <a class="btn ghost" href="#/hadith/${key}/${num}?tab=src">المصادر</a>
+      </div>
+    </div>
+    <div class="hadith-body">${esc(item.t).replace(/صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ/g, '<span class="saw">صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ</span>')}</div>
+    <div class="tabs" id="tabs">
+      <button data-tab="isnad" class="on">الأسانيد (${ar(chains.length)})</button>
+      <button data-tab="hukm">الحكم والخلاصة</button>
+      <button data-tab="src">المصدر</button>
+    </div>
+    <div id="tab-isnad">
+      ${chains.length ? chains.map((c, i) => chainHTML(c, idx, i)).join("") : `<div class="note">مفيش سند مسرود للحديث ده في المصدر: النص مذكور بدون سلسلة رجال.</div>`}
+      ${chains.length ? `<p class="small muted">الأسماء الملونة بتتبع قول الناقد المسجَّل في ترجمة الراوي. <button class="btn ghost small" id="open-legend">دليل الألوان</button></p>` : ""}
+    </div>
+    <div id="tab-hukm" hidden>${locked}</div>
+    <div id="tab-src" hidden>
+      <div class="card">
+        <dl class="kv">
+          <dt>الكتاب</dt><dd>${esc(book.name)}</dd>
+          <dt>رقم الحديث</dt><dd>${ar(num)}</dd>
+          <dt>الباب</dt><dd>${esc((await getJSON(`books/${key}/sections.json`)).find(s => s[0] === item.s)?.[1] || "—")}</dd>
+          <dt>المصدر الرقمي</dt><dd>isnady-data — ${esc(book.name)} (Unlicense)</dd>
+          <dt>التراجم</dt><dd>تقريب التهذيب لابن حجر العسقلاني</dd>
+        </dl>
+        <p class="small muted" style="margin-top:12px">النص منقول كما هو من المصدر بدون تعديل. أي فراغ في البيانات معلن في <a href="#/sources">صفحة المصادر</a>.</p>
+      </div>
+    </div>
+    <div id="flag-slot"></div>
+  `);
+  setTimeout(() => wireHadith(app, key, num, item, chains, ak));
+  return html;
+}
+
+function wireHadith(app, key, num, item, chains, ak) {
+  const tabs = app.querySelectorAll("#tabs button");
+  tabs.forEach(b => b.addEventListener("click", () => {
+    tabs.forEach(x => x.classList.remove("on")); b.classList.add("on");
+    ["isnad", "hukm", "src"].forEach(t => { const n = app.querySelector("#tab-" + t); if (n) n.hidden = t !== b.dataset.tab; });
+  }));
+  app.querySelectorAll(".rawtoggle").forEach(b => b.addEventListener("click", () => {
+    const r = app.querySelector(`.rawtext[data-raw="${b.dataset.i}"]`);
+    r.hidden = !r.hidden;
+    b.textContent = r.hidden ? "النص كما في الأصل" : "إخفاء النص";
+  }));
+  app.querySelectorAll(".narr[data-pid]").forEach(n => n.addEventListener("click", () => { location.hash = `#/narrator/${n.dataset.pid}`; }));
+  const lg = app.querySelector("#open-legend"); if (lg) lg.addEventListener("click", () => { document.querySelector("#legend").hidden = false; document.querySelector("#scrim").hidden = false; });
+  const unlock = app.querySelector("#unlock");
+  if (unlock) unlock.addEventListener("click", () => {
+    const pick = app.querySelector("#pick").value, note = app.querySelector("#note").value.trim();
+    saveAttempt(ak, { pick: +pick, note, at: new Date().toISOString() });
+    toast("اتسجلت محاولتك — الخلاصة اتفتحت");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  const fb = app.querySelector("#flag-btn");
+  if (fb) fb.addEventListener("click", () => showFlagForm(app, key, num));
+}
+
+export function showFlagForm(app, key, num) {
+  const slot = app.querySelector("#flag-slot");
+  slot.innerHTML = `<div class="flagbox">
+    <h3 style="margin-bottom:8px">وقفة على الحديث</h3>
+    <p class="small muted">بتتسجل باسمك ووقتها ومكانها في الصفحة، والمراجعة بتفضل شايفها بعد أي تعديل.</p>
+    <label class="small muted">الملاحظة</label>
+    <textarea id="fl-note" placeholder="مثال: اسم الراوي في السند الثاني مختلف عن الترجمة"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <select id="fl-kind" style="max-width:200px">
+        <option value="isnad">في السند</option><option value="grade">في الحكم</option>
+        <option value="name">في اسم راوٍ أو لقبه</option><option value="text">في نص الحديث</option>
+      </select>
+      <button class="btn primary" id="fl-save">حفظ الوقفة</button>
+      <button class="btn ghost" id="fl-cancel">إلغاء</button>
+    </div>
+  </div>`;
+  slot.querySelector("#fl-cancel").addEventListener("click", () => slot.innerHTML = "");
+  slot.querySelector("#fl-save").addEventListener("click", () => {
+    const note = slot.querySelector("#fl-note").value.trim();
+    if (!note) { toast("اكتب الملاحظة الأول"); return; }
+    addFlag({ page: `#/hadith/${key}/${num}`, target: `hadith:${key}:${num}`, kind: slot.querySelector("#fl-kind").value, note, where: "hadith page", owner: localStorage.getItem("asanid.reviewer") || "مراجع" });
+    slot.innerHTML = `<div class="note">اتسجلت الوقفة. <a href="#/review">شوفها في صفحة المراجعة</a>.</div>`;
+    toast("اتسجلت الوقفة");
+  });
+}

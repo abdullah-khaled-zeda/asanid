@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="robots" content="noindex,nofollow">
+<title>أسانيد — شبكة أسانيد الكتب الستة</title>
+<meta name="description" content="الكتب الستة بأسانيدها: تصفح السند والحديث والراوي، مع مصادر كل حكم وكل ترجمة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<script>
+window.addEventListener('error',function(e){var m=document.getElementById('app');if(m)m.innerHTML='<pre style="color:red;white-space:pre-wrap;font-size:13px">JSERR: '+(e.message||'')+'\n'+(e.filename||'')+':'+(e.lineno||'')+'</pre>';});
+window.addEventListener('unhandledrejection',function(e){var m=document.getElementById('app');if(m)m.innerHTML='<pre style="color:red;white-space:pre-wrap;font-size:13px">PROMISE: '+((e.reason&&e.reason.message)||e.reason)+'</pre>';});
+</script>
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-mark">أسانيد</div>
+    <p class="gate-note">نسخة مراجعة — غير منشورة للعامة.</p>
+    <label for="gate-input">كلمة الدخول</label>
+    <input id="gate-input" type="password" autocomplete="off" inputmode="text">
+    <button id="gate-btn" class="btn primary">دخول</button>
+    <p id="gate-err" class="err" hidden>كلمة الدخول غير صحيحة.</p>
+  </div>
+</div>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#/"><span class="brand-mark">أسانيد</span><span class="brand-sub">شبكة أسانيد الكتب الستة</span></a>
+  <nav class="nav" id="nav">
+    <a href="#/books">الكتب</a>
+    <a href="#/chains">الأسانيد</a>
+    <a href="#/narrators">الرواة</a>
+    <a href="#/network">الشبكة</a>
+    <a href="#/search">بحث</a>
+    <a href="#/verify">تحقق من حديث</a>
+    <a href="#/learn">تعلّم</a>
+    <a href="#/sources">المصادر</a>
+  </nav>
+  <div class="topbar-tools">
+    <button id="mode-btn" class="mode-btn" title="تبديل الوضع">
+      <span class="mode-label">الوضع الجاهز</span>
+    </button>
+    <button id="legend-btn" class="icon-btn" title="دليل الألوان" aria-label="دليل الألوان">؟</button>
+  </div>
+</header>
+<div class="ribbon" id="ribbon" hidden>نسخة مراجعة داخلية — مش منشورة للعامة</div>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="site-foot">
+  <div class="foot-inner">
+    <p>الموقع جامع للطرق والأقوال بمصادرها، والحكم في الأحاديث والرجال لأهل العلم لا للموقع.</p>
+    <p class="foot-links"><a href="#/sources">المصادر والمنهج</a> · <a href="#/ontology">بنية البيانات</a> · <a href="#/roadmap">الخطة</a> · <a href="#/review">مراجعة</a></p>
+  </div>
+</footer>
+
+<aside class="legend-drawer" id="legend" hidden>
+  <div class="legend-head">
+    <h2>دليل الألوان</h2>
+    <button id="legend-close" class="icon-btn" aria-label="إغلاق">×</button>
+  </div>
+  <p class="legend-intro">كل لون يتبع قول الناقد المسجَّل في ترجمة الراوي (تقريب التهذيب لابن حجر)، مش حكم من الموقع.</p>
+  <ul class="legend-list" id="legend-list"></ul>
+  <p class="legend-foot">اضغط أي اسم في السند يبان القول بمصدره.</p>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<script src="assets/app.js" type="module"></script>
+</body>
+</html>

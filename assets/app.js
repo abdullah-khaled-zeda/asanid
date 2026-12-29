@@ -1,0 +1,203 @@
+// أسانيد — core: config, state, data access, router, shell.
+import * as V from "./views.js";
+
+export const CONFIG = {
+  PUBLIC: false,                 // false = review build: passphrase gate + noindex
+  PASS_SHA: "a4e1b0d0f2f7b6c3c0d2e5b9a1f4c7d8e0b3a6c9d2e5f8b1a4c7d0e3f6b9a2c5",
+  PASS_HINT: "كلمة الدخول عند صاحب الموقع"
+};
+
+export const S = {
+  meta: null, personsIndex: null, mode: "ready", flags: [], attempts: {},
+  dataDir: "data/", cache: new Map()
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+export const el = (tag, attrs = {}, html) => {
+  const n = document.createElement(tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (html != null) n.innerHTML = html;
+  return n;
+};
+
+/* ---------------- data ---------------- */
+export async function getJSON(path) {
+  if (S.cache.has(path)) return S.cache.get(path);
+  const p = fetch(S.dataDir + path).then(r => { if (!r.ok) throw new Error(path + " " + r.status); return r.json(); });
+  S.cache.set(path, p);
+  return p;
+}
+export const meta = () => S.meta;
+export const bookByKey = k => S.meta.books.find(b => b.key === k);
+
+export async function hadithRecord(bookKey, num) {
+  const b = bookByKey(bookKey); if (!b) return null;
+  const list = await getJSON(`books/${bookKey}/list.json`);
+  const ix = list.findIndex(x => x.n === num);
+  if (ix < 0) return null;
+  const ci = Math.floor(ix / b.chunk);
+  const [chunk, chains] = await Promise.all([
+    getJSON(`books/${bookKey}/c${String(ci).padStart(3, "0")}.json`),
+    getJSON(`books/${bookKey}/s${String(ci).padStart(3, "0")}.json`)
+  ]);
+  return { book: b, item: chunk[ix % b.chunk], chains: chains[ix % b.chunk] || [], ix, list };
+}
+
+export async function personIndex() {
+  if (!S.personsIndex) S.personsIndex = await getJSON("persons/index.json");
+  return S.personsIndex;
+}
+export async function person(pid) {
+  const shard = Math.floor(pid / 500);
+  const d = await getJSON(`persons/s${String(shard).padStart(2, "0")}.json`);
+  return d[pid] || null;
+}
+export const pName = (idx, pid) => (pid && idx[pid]) ? idx[pid][0] : null;
+export const pClass = (idx, pid) => (pid && idx[pid]) ? idx[pid][5] : 0;
+
+/* ---------------- formatting ---------------- */
+const AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+export const ar = n => String(n).replace(/\d/g, d => AR_DIGITS[+d]);
+export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export const shortName = n => {
+  if (!n) return "";
+  let s = n.split(" بن ")[0];
+  if (s.length > 42) s = s.slice(0, 40) + "…";
+  return s;
+};
+
+/* ---------------- modes ---------------- */
+export function setMode(m) {
+  S.mode = m; localStorage.setItem("asanid.mode", m);
+  document.body.dataset.mode = m;
+  const b = $("#mode-btn");
+  b.dataset.mode = m;
+  b.querySelector(".mode-label").textContent = m === "ready" ? "الوضع الجاهز" : "وضع البحث";
+}
+export function toggleMode() {
+  setMode(S.mode === "ready" ? "research" : "ready");
+  toast(S.mode === "ready" ? "الوضع الجاهز: الخلاصة والأحكام ظاهرة" : "وضع البحث: الخلاصة مقفولة لحد ما تحاول");
+  route();
+}
+
+/* ---------------- flags (review) ---------------- */
+export function loadFlags() { try { S.flags = JSON.parse(localStorage.getItem("asanid.flags") || "[]"); } catch { S.flags = []; } }
+export function saveFlags() { localStorage.setItem("asanid.flags", JSON.stringify(S.flags)); }
+export function addFlag(f) {
+  S.flags.push({ ...f, at: new Date().toISOString(), id: "f" + Date.now() + Math.random().toString(36).slice(2, 6) });
+  saveFlags();
+}
+export function openFlags() { return S.flags.filter(f => f.status !== "closed"); }
+
+/* ---------------- attempts (research mode) ---------------- */
+export function loadAttempts() { try { S.attempts = JSON.parse(localStorage.getItem("asanid.attempts") || "{}"); } catch { S.attempts = {}; } }
+export function saveAttempt(k, v) { S.attempts[k] = v; localStorage.setItem("asanid.attempts", JSON.stringify(S.attempts)); }
+
+/* ---------------- toast ---------------- */
+let toastT;
+export function toast(msg) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = el("div", { class: "toast" }, esc(msg));
+  document.body.appendChild(t);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.remove(), 3200);
+}
+
+/* ---------------- legend ---------------- */
+export const CLASSES = [
+  [1, "ثقة", "قال الناقد فيه: ثقة أو ثبت أو حافظ."],
+  [2, "صدوق", "قال فيه: صدوق أو لا بأس به."],
+  [3, "مقبول", "قال فيه: مقبول — يُقبل عند المتابعة."],
+  [4, "ضعيف", "قال فيه: ضعيف أو لين أو مجهول الحال."],
+  [5, "متروك أو متهم", "قال فيه: متروك أو متهم أو كذاب."],
+  [6, "مختلف فيه", "نصّت ترجمته على اختلاف وقع فيه."],
+  [0, "غير محسوم أو بلا ترجمة", "مالوش ترجمة في المصدر، أو اسمه في السند ما اتحسمش لراوي واحد."]
+];
+export function renderLegend() {
+  $("#legend-list").innerHTML = CLASSES.map(([c, name, why]) =>
+    `<li><span class="swatch" style="background:var(--n${c})"></span><div><b>${name}</b><div class="small muted">${why}</div></div></li>`
+  ).join("");
+}
+export function openLegend() { $("#legend").hidden = false; $("#scrim").hidden = false; }
+export function closeLegend() { $("#legend").hidden = true; $("#scrim").hidden = true; }
+
+/* ---------------- gate ---------------- */
+async function sha256(t) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function gateCheck() {
+  if (CONFIG.PUBLIC) { $("#gate").hidden = true; return true; }
+  if (localStorage.getItem("asanid.gate") === CONFIG.PASS_SHA) { $("#gate").hidden = true; return true; }
+  $("#gate").hidden = false;
+  return false;
+}
+async function gateSubmit() {
+  const v = $("#gate-input").value.trim();
+  const h = await sha256(v);
+  if (h === CONFIG.PASS_SHA) {
+    localStorage.setItem("asanid.gate", h);
+    $("#gate").hidden = true;
+    route();
+  } else {
+    $("#gate-err").hidden = false;
+  }
+}
+
+/* ---------------- router ---------------- */
+export function parseHash() {
+  const h = location.hash.replace(/^#/, "") || "/";
+  const [path, qs] = h.split("?");
+  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  return { parts, q: new URLSearchParams(qs || "") };
+}
+
+const ROUTES = [
+  [["books"], V.booksPage], [["book", ":b"], V.bookPage],
+  [["hadith", ":b", ":n"], V.hadithPage], [["chains"], V.chainsPage],
+  [["chain", ":b", ":k"], V.chainPage],
+  [["narrators"], V.narratorsPage], [["narrator", ":p"], V.narratorPage],
+  [["network"], V.networkPage], [["search"], V.searchPage], [["verify"], V.verifyPage],
+  [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
+  [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
+];
+
+export async function route() {
+  const app = $("#app");
+  const { parts, q } = parseHash();
+  window.scrollTo(0, 0);
+  document.querySelectorAll(".nav a").forEach(a => a.classList.remove("on"));
+  const sec = parts[0] || "";
+  const navA = document.querySelector(`.nav a[href="#/${sec}"]`);
+  if (navA) navA.classList.add("on");
+  const main = parts[0] || "";
+  const m = ROUTES.find(([pat]) => pat[0] === main || (pat[0] === "books" && main === ""));
+  try {
+    if (!m) { app.innerHTML = V.notFound(); return; }
+    const html = await m[1]({ parts, q, app });
+    if (typeof html === "string") app.innerHTML = html;
+    V.afterRender && V.afterRender({ parts, q, app });
+  } catch (e) {
+    console.error(e);
+    app.innerHTML = `<div class="wrap"><h1>حصل خطأ</h1><p class="muted">${esc(e.message)}</p><p><a href="#/">الرجوع للرئيسية</a></p></div>`;
+  }
+}
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  S.meta = await getJSON("meta.json");
+  loadFlags(); loadAttempts();
+  setMode(localStorage.getItem("asanid.mode") || "ready");
+  renderLegend();
+  $("#mode-btn").addEventListener("click", toggleMode);
+  $("#legend-btn").addEventListener("click", openLegend);
+  $("#legend-close").addEventListener("click", closeLegend);
+  $("#scrim").addEventListener("click", closeLegend);
+  $("#gate-btn").addEventListener("click", gateSubmit);
+  $("#gate-input").addEventListener("keydown", e => { if (e.key === "Enter") gateSubmit(); });
+  $("#ribbon").hidden = CONFIG.PUBLIC;
+  const ok = await gateCheck();
+  window.addEventListener("hashchange", route);
+  if (ok) route();
+}
+boot();
