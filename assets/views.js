@@ -163,6 +163,38 @@ export async function bookPage({ parts }) {
 }
 
 /* ---------------- hadith page ---------------- */
+const TASHRE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+function stripMap(str) {
+  let out = "", map = [];
+  for (let i = 0; i < str.length; i++) {
+    if (TASHRE.test(str[i])) continue;
+    out += str[i]; map.push(i);
+  }
+  return { out, map };
+}
+export function inlineChainHTML(text, links, idx) {
+  const { out, map } = stripMap(text);
+  let cursor = 0, html = "", last = 0;
+  for (const l of links) {
+    const nm = stripMap(l[0] || "").out.trim();
+    if (!nm) continue;
+    const at = out.indexOf(nm, cursor);
+    if (at < 0) continue;
+    const s = map[at], e = map[at + nm.length - 1] + 1;
+    const pid = l[1];
+    const cls = pid && idx[pid] ? (idx[pid][5] || 0) : 0;
+    html += esc(text.slice(last, s));
+    if (pid) {
+      html += `<span class="narr n${cls} intext" data-pid="${pid}" role="link" tabindex="0">${esc(text.slice(s, e))}</span>`;
+    } else {
+      html += `<span class="narr unk intext" title="غير محسوم">${esc(text.slice(s, e))}</span>`;
+    }
+    last = e; cursor = at + nm.length;
+  }
+  html += esc(text.slice(last));
+  return html;
+}
+
 export async function hadithPage({ parts, app }) {
   const [key, num] = [parts[1], parts[2]];
   const rec = await hadithRecord(key, num);
@@ -173,11 +205,16 @@ export async function hadithPage({ parts, app }) {
   const ak = `${key}:${num}`;
   const attempted = S.attempts[ak];
   const research = S.mode === "research";
+  const sections = await getJSON(`books/${key}/sections.json`);
+  const secTitle = (sections.find(s => s[0] === item.s) || [])[1] || "";
+  const isLatin = /[A-Za-z]/.test(secTitle || "");
+  const refLine = `${book.name}${secTitle ? " — " + secTitle + (isLatin ? " (اسم الباب كما في المصدر)" : "") : ""} — حديث ${ar(num)}`;
+  const bodyHTML = chains.length && chains[0].l ? inlineChainHTML(item.t, chains[0].l, idx) : esc(item.t);
   const summary = `
     <div class="card">
       <h3 style="margin-bottom:6px">الخلاصة</h3>
       ${gradesHTML(item)}
-      <p class="small muted" style="margin-top:12px">عدد الطرق: ${ar(chains.length)}. ${chains.some(c => c.p) ? "بعض الطرق في المصدر مذكور عنها سبب عدم اتصالها." : ""}</p>
+      <p class="small muted" style="margin-top:12px">عدد الطرق: ${ar(chains.length)}.${chains.some(c => c.p) ? " بعض الطرق في المصدر مذكور عنها سبب عدم اتصالها." : ""}</p>
     </div>`;
   const locked = research && !attempted ? `
     <div class="lock" id="lockbox">
@@ -196,12 +233,15 @@ export async function hadithPage({ parts, app }) {
     <div class="crumbs"><a href="#/">الرئيسية</a> / <a href="#/book/${key}">${esc(book.name)}</a> / حديث ${ar(num)}</div>
     <div class="hadith-head">
       <h1>${esc(book.name)} — حديث ${ar(num)}</h1>
-      <div>
-        <button class="btn ghost" id="flag-btn">علّم وقفة</button>
-        <a class="btn ghost" href="#/hadith/${key}/${num}?tab=src">المصادر</a>
+      <div class="actions">
+        <button class="btn ghost sm" id="act-copy">انسخ مع المصدر</button>
+        <button class="btn ghost sm" id="act-compare">قارن الروايات</button>
+        <button class="btn ghost sm" id="act-img">احفظ صورة</button>
+        <button class="btn ghost sm" id="flag-btn">علّم وقفة</button>
       </div>
     </div>
-    <div class="hadith-body">${esc(item.t).replace(/صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ/g, '<span class="saw">صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ</span>')}</div>
+    <div class="hadith-body" id="hadith-text">${bodyHTML}</div>
+    <div class="ref-line">${esc(refLine)} <span class="badge">المصدر: isnady-data (Unlicense)</span></div>
     <div class="tabs" id="tabs">
       <button data-tab="isnad" class="on">الأسانيد (${ar(chains.length)})</button>
       <button data-tab="hukm">الحكم والخلاصة</button>
@@ -209,28 +249,30 @@ export async function hadithPage({ parts, app }) {
     </div>
     <div id="tab-isnad">
       ${chains.length ? chains.map((c, i) => chainHTML(c, idx, i)).join("") : `<div class="note">مفيش سند مسرود للحديث ده في المصدر: النص مذكور بدون سلسلة رجال.</div>`}
-      ${chains.length ? `<p class="small muted">الأسماء الملونة بتتبع قول الناقد المسجَّل في ترجمة الراوي. <button class="btn ghost small" id="open-legend">دليل الألوان</button></p>` : ""}
+      ${chains.length ? `<p class="small muted">الأسماء الملونة في النص والسند بتتبع قول الناقد المسجَّل في ترجمة الراوي. <button class="btn ghost sm" id="open-legend">دليل الألوان</button></p>` : ""}
     </div>
     <div id="tab-hukm" hidden>${locked}</div>
     <div id="tab-src" hidden>
       <div class="card">
         <dl class="kv">
           <dt>الكتاب</dt><dd>${esc(book.name)}</dd>
+          <dt>الباب</dt><dd>${esc(secTitle || "—")}</dd>
           <dt>رقم الحديث</dt><dd>${ar(num)}</dd>
-          <dt>الباب</dt><dd>${esc((await getJSON(`books/${key}/sections.json`)).find(s => s[0] === item.s)?.[1] || "—")}</dd>
           <dt>المصدر الرقمي</dt><dd>isnady-data — ${esc(book.name)} (Unlicense)</dd>
           <dt>التراجم</dt><dd>تقريب التهذيب لابن حجر العسقلاني</dd>
+          <dt>الجزء والصفحة</dt><dd>غير متوفرين في المصدر الرقمي</dd>
         </dl>
-        <p class="small muted" style="margin-top:12px">النص منقول كما هو من المصدر بدون تعديل. أي فراغ في البيانات معلن في <a href="#/sources">صفحة المصادر</a>.</p>
+        <p class="small muted" style="margin-top:12px">النص منقول كما هو. أي فراغ في البيانات معلن في <a href="#/sources">صفحة المصادر</a>.</p>
       </div>
     </div>
+    <div id="compare-slot"></div>
     <div id="flag-slot"></div>
   `);
-  setTimeout(() => wireHadith(app, key, num, item, chains, ak));
+  setTimeout(() => wireHadith(app, key, num, item, chains, ak, refLine, bodyHTML, idx));
   return html;
 }
 
-function wireHadith(app, key, num, item, chains, ak) {
+function wireHadith(app, key, num, item, chains, ak, refLine, bodyHTML, idx) {
   const tabs = app.querySelectorAll("#tabs button");
   tabs.forEach(b => b.addEventListener("click", () => {
     tabs.forEach(x => x.classList.remove("on")); b.classList.add("on");
@@ -242,6 +284,23 @@ function wireHadith(app, key, num, item, chains, ak) {
     b.textContent = r.hidden ? "النص كما في الأصل" : "إخفاء النص";
   }));
   app.querySelectorAll(".narr[data-pid]").forEach(n => n.addEventListener("click", () => { location.hash = `#/narrator/${n.dataset.pid}`; }));
+  const cp = app.querySelector("#act-copy");
+  if (cp) cp.addEventListener("click", () => {
+    const txt = `${item.t}\n\n${refLine}\nرابط: ${location.href}`;
+    navigator.clipboard.writeText(txt).then(() => toast("اتنسخ مع المصدر والرابط"), () => toast("المتصفح منع النسخ"));
+  });
+  const cmp = app.querySelector("#act-compare");
+  if (cmp) cmp.addEventListener("click", () => {
+    const slot = app.querySelector("#compare-slot");
+    if (slot.dataset.on) { slot.innerHTML = ""; delete slot.dataset.on; return; }
+    slot.dataset.on = "1";
+    slot.innerHTML = `<div class="section-head"><h2>مقارنة الطرق (${ar(chains.length)})</h2></div>` +
+      chains.map((c, i) => `<div class="chain"><div class="chain-head"><span class="cn">الطريق ${ar(i + 1)}</span><span class="small muted">${ar((c.l || []).length)} رجل</span></div>
+        <div class="chain-flow">${(c.l || []).map(l => narrSpan(idx, l[1], l[0], l[3])).join(" <span class=\"tx\">←</span> ")}</div></div>`).join("") +
+      `<p class="small muted">الطرق معروضة جانب بعضها للمقارنة؛ الحكم على الترجيح لأهل العلم.</p>`;
+  });
+  const img = app.querySelector("#act-img");
+  if (img) img.addEventListener("click", () => saveImage(item.t, refLine));
   const lg = app.querySelector("#open-legend"); if (lg) lg.addEventListener("click", () => { document.querySelector("#legend").hidden = false; document.querySelector("#scrim").hidden = false; });
   const unlock = app.querySelector("#unlock");
   if (unlock) unlock.addEventListener("click", () => {
@@ -252,6 +311,31 @@ function wireHadith(app, key, num, item, chains, ak) {
   });
   const fb = app.querySelector("#flag-btn");
   if (fb) fb.addEventListener("click", () => showFlagForm(app, key, num));
+}
+
+export function saveImage(text, refLine) {
+  const W = 900, pad = 40, fs = 26, lh = 46;
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d");
+  ctx.font = `${fs}px "Noto Naskh Arabic", serif`;
+  const words = text.split(" ");
+  const lines = []; let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width > W - pad * 2) { lines.push(cur); cur = w; } else cur = t;
+  }
+  lines.push(cur);
+  c.width = W; c.height = pad * 2 + lines.length * lh + 90;
+  const g = c.getContext("2d");
+  g.fillStyle = "#faf7f0"; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = "#1b1a17"; g.font = `${fs}px "Noto Naskh Arabic", serif`; g.direction = "rtl"; g.textAlign = "right";
+  lines.forEach((l, i) => g.fillText(l, W - pad, pad + fs + i * lh));
+  g.fillStyle = "#6d6559"; g.font = "20px 'Noto Naskh Arabic', sans-serif";
+  g.fillText(refLine, W - pad, pad + lines.length * lh + 46);
+  g.fillText("أسانيد — " + location.host, W - pad, pad + lines.length * lh + 76);
+  const a = document.createElement("a");
+  a.download = "hadith.png"; a.href = c.toDataURL("image/png"); a.click();
+  toast("اتحفظت الصورة");
 }
 
 export function showFlagForm(app, key, num) {
