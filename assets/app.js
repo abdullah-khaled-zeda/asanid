@@ -3,7 +3,7 @@ import * as V from "./views.js";
 
 export const CONFIG = {
   PUBLIC: false,                 // false = review build: passphrase gate + noindex
-  PASS_SHA: "a4e1b0d0f2f7b6c3c0d2e5b9a1f4c7d8e0b3a6c9d2e5f8b1a4c7d0e3f6b9a2c5",
+  PASS_SHA: "03d864d7a4e2ce26c75e61bca6f41e66319162b26ac62925a61a0d4d0b01968e",
   PASS_HINT: "كلمة الدخول عند صاحب الموقع"
 };
 
