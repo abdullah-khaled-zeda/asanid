@@ -94,9 +94,17 @@ export async function narratorsPage({ q }) {
       <div class="stat"><b>${ar((byClass[4] || 0) + (byClass[5] || 0))}</b><span>ضعيف ومتروك</span></div>
       <div class="stat"><b>${ar(byClass[0] || 0)}</b><span>بلا ترجمة</span></div>
     </div>
+    <div class="filter-panel adv-only">
+      <h3>الحالة — اضغط لتصفية القائمة</h3>
+      <div class="fchips" id="cls-chips">
+        <button class="fchip on" data-cls="">كل الرواة<b>${ar(total)}</b></button>
+        ${[[1, "ثقة"], [2, "صدوق"], [3, "مقبول"], [4, "ضعيف"], [5, "متروك أو متهم"], [6, "مختلف فيه"], [0, "بلا ترجمة"]]
+          .map(([c, nm]) => `<button class="fchip" data-cls="${c}">${nm}<b>${ar(byClass[c] || 0)}</b></button>`).join("")}
+      </div>
+    </div>
     <div id="nar-results"></div>
     <div class="section-head"><h2>الأكثر رواية</h2></div>
-    <div class="rowlist">${top.map(id => {
+    <div class="rowlist" id="nar-top">${top.map(id => {
       const p = idx[id];
       return `<a href="#/narrator/${id}"><div class="r1"><span class="narr n${p[5] || 0}">${esc(shortName(p[0]))}</span></div>
         <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}، وله ${ar(p[3])} صلة في الشبكة</div></a>`;

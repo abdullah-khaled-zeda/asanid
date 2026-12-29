@@ -8,7 +8,7 @@ export const CONFIG = {
 };
 
 export const S = {
-  meta: null, personsIndex: null, mode: "ready", flags: [], attempts: {},
+  meta: null, personsIndex: null, mode: "ready", level: "simple", flags: [], attempts: {},
   dataDir: "data/", cache: new Map()
 };
 
@@ -77,6 +77,19 @@ export function setMode(m) {
 export function toggleMode() {
   setMode(S.mode === "ready" ? "research" : "ready");
   toast(S.mode === "ready" ? "الوضع الجاهز: الخلاصة والأحكام ظاهرة" : "وضع البحث: الخلاصة مقفولة لحد ما تحاول");
+  route();
+}
+
+/* ---------------- simple / advanced ---------------- */
+export function setLevel(l) {
+  S.level = l; localStorage.setItem("asanid.level", l);
+  document.body.dataset.level = l;
+  const b = $("#level-btn");
+  if (b) { b.dataset.level = l; b.querySelector(".level-label").textContent = l === "simple" ? "بسيط" : "متقدم"; }
+}
+export function toggleLevel() {
+  setLevel(S.level === "simple" ? "advanced" : "simple");
+  toast(S.level === "simple" ? "الوضع البسيط: الأساسي بس" : "الوضع المتقدم: الفلاتر والإحصاءات");
   route();
 }
 
@@ -188,8 +201,10 @@ async function boot() {
   S.meta = await getJSON("meta.json");
   loadFlags(); loadAttempts();
   setMode(localStorage.getItem("asanid.mode") || "ready");
+  setLevel(localStorage.getItem("asanid.level") || "simple");
   renderLegend();
   $("#mode-btn").addEventListener("click", toggleMode);
+  $("#level-btn").addEventListener("click", toggleLevel);
   $("#legend-btn").addEventListener("click", openLegend);
   $("#legend-close").addEventListener("click", closeLegend);
   $("#scrim").addEventListener("click", closeLegend);
@@ -199,5 +214,8 @@ async function boot() {
   const ok = await gateCheck();
   window.addEventListener("hashchange", route);
   if (ok) route();
+}
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 boot();

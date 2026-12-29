@@ -150,6 +150,16 @@ textarea,input[type=text],input[type=search],select{
 }
 textarea{min-height:80px;resize:vertical}
 
+/* ---------- simple / advanced ---------- */
+body[data-level="simple"] .adv-only{display:none!important}
+body[data-level="advanced"] .simple-only{display:none!important}
+.filter-panel{border:1px solid var(--line);border-radius:var(--r);background:var(--paper2);padding:14px 16px;margin:14px 0}
+.filter-panel h3{margin:0 0 10px;font-size:17px}
+.fchips{display:flex;flex-wrap:wrap;gap:7px;max-height:190px;overflow:auto}
+.fchip{border:1px solid var(--line);background:#fbf7ec;border-radius:999px;padding:5px 11px;font-size:13.5px;cursor:pointer;font-family:inherit;color:#4a453c}
+.fchip b{color:var(--green);font-weight:700;margin-inline-start:5px}
+.fchip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.fchip.on b{color:#fff}
 /* ---------- lists ---------- */
 .rowlist{border:1px solid var(--line);border-radius:var(--r);background:var(--paper2);overflow:hidden}
 .rowlist a{display:block;padding:13px 16px;border-bottom:1px solid #f0e9da;color:var(--ink)}

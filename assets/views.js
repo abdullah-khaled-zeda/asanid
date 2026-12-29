@@ -141,13 +141,22 @@ export async function bookPage({ parts }) {
   if (sec) rows = rows.filter(x => String(x.s) === String(sec));
   const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
   const secOpts = sections.map(([n, t]) => `<option value="${n}" ${String(n) === String(sec) ? "selected" : ""}>${esc(t).slice(0, 70)}</option>`).join("");
+  const counts = new Map();
+  list.forEach(x => counts.set(x.s, (counts.get(x.s) || 0) + 1));
+  const chips = [[0, "كل الأبواب", list.length]].concat(
+    sections.map(([n, t]) => [n, t, counts.get(n) || 0]).filter(x => x[2] > 0)
+  ).map(([n, t, c]) => `<button class="fchip ${String(n) === String(sec) || (!sec && n === 0) ? "on" : ""}" data-sec="${n === 0 ? "" : n}">${esc(String(t).slice(0, 58))}<b>${ar(c)}</b></button>`).join("");
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / ${esc(b.name)}</div>
     <h1>${esc(b.name)}</h1>
     <p class="muted">${ar(b.count)} حديث، و${ar(b.chains)} سند، و${ar(b.sections)} باب</p>
     <div class="filters">
-      <select id="sec-filter"><option value="">كل الأبواب</option>${secOpts}</select>
+      <select id="sec-filter" class="simple-only"><option value="">كل الأبواب</option>${secOpts}</select>
       <a class="btn" href="#/chains?b=${key}">أسانيد الكتاب</a>
+    </div>
+    <div class="filter-panel adv-only">
+      <h3>الأبواب — اضغط لتصفية القائمة</h3>
+      <div class="fchips" id="sec-chips">${chips}</div>
     </div>
     <div class="rowlist">
       ${slice.map(x => `<a href="#/hadith/${key}/${x.n}">

@@ -223,6 +223,11 @@ export async function afterRender({ parts, q, app }) {
     }
   }
   if (main === "book") {
+    const chips = app.querySelectorAll("#sec-chips .fchip");
+    chips.forEach(ch => ch.addEventListener("click", () => {
+      const s = ch.dataset.sec;
+      location.hash = s ? `#/book/${parts[1]}?s=${s}` : `#/book/${parts[1]}`;
+    }));
     const sel = app.querySelector("#sec-filter");
     if (sel) sel.addEventListener("change", () => {
       const key = parts[1];
@@ -235,6 +240,16 @@ export async function afterRender({ parts, q, app }) {
   }
   if (main === "narrators") {
     const idx = await personIndex();
+    const chips = app.querySelectorAll("#cls-chips .fchip");
+    chips.forEach(ch => ch.addEventListener("click", () => {
+      chips.forEach(c => c.classList.remove("on")); ch.classList.add("on");
+      const want = ch.dataset.cls;
+      const ids = Object.entries(idx).filter(([, p]) => want === "" || String(p[5] || 0) === want)
+        .sort((a, b) => b[1][3] - a[1][3]).slice(0, 40);
+      app.querySelector("#nar-top").innerHTML = ids.map(([id, p]) =>
+        `<a href="#/narrator/${id}"><div class="r1"><span class="narr n${p[5] || 0}">${esc(p[6] || shortName(p[0]))}</span></div>
+         <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}، و${ar(p[3])} صلة</div></a>`).join("") || `<div class="note">مفيش نتايج.</div>`;
+    }));
     const input = app.querySelector("#nar-q"), res = app.querySelector("#nar-results");
     let t;
     input.addEventListener("input", () => {
