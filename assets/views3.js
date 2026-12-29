@@ -246,7 +246,7 @@ export async function afterRender({ parts, q, app }) {
         const hits = Object.entries(idx).filter(([, p]) => p[0] && p[0].replace(/[إأآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").includes(nv)).slice(0, 30);
         res.innerHTML = `<div class="section-head"><h2>نتائج (${ar(hits.length)})</h2></div><div class="rowlist">${hits.map(([id, p]) =>
           `<a href="#/narrator/${id}"><div class="r1"><span class="narr n${p[5] || 0}">${esc(p[6] || shortName(p[0]))}</span></div>
-           <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""} · ${ar(p[3])} صلة</div></a>`).join("")}</div>`;
+           <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}، و${ar(p[3])} صلة</div></a>`).join("")}</div>`;
       }, 140);
     });
   }

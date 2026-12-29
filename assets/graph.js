@@ -65,8 +65,8 @@ export async function drawGraph(app, parts, q) {
     byId = new Map(nodes.map(n => [n.id, n]));
     maxD = Math.max(1, ...nodes.map(n => deg.get(n.id) || 1));
     app.querySelector("#g-info").textContent = full
-      ? `${ar(nodes.length)} راويًا · ${ar(edges.length)} صلة (الجراف الكامل)`
-      : `${ar(nodes.length)} راويًا حول ${idx[seed] ? (idx[seed][6] || "") : seed} · ${ar(edges.length)} صلة`;
+      ? `${ar(nodes.length)} راويًا و${ar(edges.length)} صلة (الجراف الكامل)`
+      : `${ar(nodes.length)} راويًا حول ${idx[seed] ? (idx[seed][6] || "") : seed}، و${ar(edges.length)} صلة`;
   }
 
   let byId = new Map(), maxD = 1;

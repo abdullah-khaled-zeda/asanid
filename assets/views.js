@@ -46,7 +46,7 @@ export function chainHTML(ch, idx, i) {
   const unres = (ch.l || []).filter(l => !l[1]).length;
   return `<div class="chain">
     <div class="chain-head">
-      <span class="cn">السند ${ar(i + 1)} · ${ar((ch.l || []).length)} ${(ch.l || []).length === 1 ? "راوٍ" : "رجال"}${unres ? `، منهم ${ar(unres)} غير محسوم` : ""}</span>
+      <span class="cn">السند <b>${ar(i + 1)}</b> — عدد رجاله <b>${ar((ch.l || []).length)}</b> ${(ch.l || []).length === 1 ? "راوٍ" : "رجال"}${unres ? `، منهم <b>${ar(unres)}</b> غير محسوم` : ""}</span>
       <span>${prob} <button class="btn ghost small rawtoggle" data-i="${i}">النص كما في الأصل</button></span>
     </div>
     <div class="chain-flow">${links}</div>
@@ -79,7 +79,7 @@ export async function homePage() {
   <section class="hero">
     <div class="hero-grid">
       <div>
-        <div class="eyebrow">الكتب الستة · أسانيدها · رجالها</div>
+        <div class="eyebrow">الكتب الستة، أسانيدها، رجالها</div>
         <h1>كل حديث بسنده، وكل راوٍ بترجمته، وكل قول بصاحبه</h1>
         <p class="lead">تصفح الكتب الستة بالسند مش بالحديث بس: تختار الكتاب، تشوف أسانيده، تدوس على سند تشوف كل أحاديثه ورجاله. وكل حكم وكل ترجمة معروضين بمصدرهم، واللي مش محسوم معروض إنه مش محسوم.</p>
         <div class="searchbar">
@@ -144,7 +144,7 @@ export async function bookPage({ parts }) {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / ${esc(b.name)}</div>
     <h1>${esc(b.name)}</h1>
-    <p class="muted">${ar(b.count)} حديث · ${ar(b.chains)} سند · ${ar(b.withChain)} حديث بسند · ${ar(b.sections)} باب</p>
+    <p class="muted">${ar(b.count)} حديث، و${ar(b.chains)} سند، و${ar(b.sections)} باب</p>
     <div class="filters">
       <select id="sec-filter"><option value="">كل الأبواب</option>${secOpts}</select>
       <a class="btn" href="#/chains?b=${key}">أسانيد الكتاب</a>
@@ -152,7 +152,7 @@ export async function bookPage({ parts }) {
     <div class="rowlist">
       ${slice.map(x => `<a href="#/hadith/${key}/${x.n}">
         <div class="r1"><span class="numtag">${ar(x.n)}</span>${esc(x.t)}…</div>
-        <div class="r2">${x.s ? esc((secMap.get(x.s) || "").slice(0, 80)) : ""} ${x.c ? `· ${ar(x.c)} سند` : "· بدون سند"} ${x.g ? `· ${esc(x.g[0])}` : ""}</div>
+        <div class="r2">${x.s ? esc((secMap.get(x.s) || "").slice(0, 80)) : ""} ${x.c ? `، ${ar(x.c)} سند` : "، بدون سند"} ${x.g ? `، ${esc(x.g[0])}` : ""}</div>
       </a>`).join("")}
     </div>
     <div class="loadmore">

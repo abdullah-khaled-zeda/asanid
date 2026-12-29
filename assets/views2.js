@@ -19,7 +19,7 @@ export async function chainsPage({ q }) {
     const names = c.i.map(pid => narrSpan(idx, pid, null, 0)).join(' <span class="tx">←</span> ');
     return `<a href="#/chain/${key}/${encodeURIComponent(c.k)}">
       <div class="r1">${names}</div>
-      <div class="r2">${ar(c.n)} حديث بنفس السند · أولها رقم ${ar(c.h[0])}</div></a>`;
+      <div class="r2">${ar(c.n)} حديث بنفس السند، وأولها حديث رقم ${ar(c.h[0])}</div></a>`;
   }).join("");
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / تصفح بالسند</div>
@@ -50,7 +50,7 @@ export async function chainPage({ parts }) {
     const p = idx[pid] || ["؟"];
     return `<a class="row" href="#/narrator/${pid}" style="display:block;padding:8px 0;border-bottom:1px solid #f0e9da">
       <span class="narr n${p[5] || 0}">${esc(shortName(p[0]))}</span>
-      <span class="small muted">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""} ${p[2] ? "· الطبقة " + ar(p[2]) : ""}</span></a>`;
+      <span class="small muted">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""} ${p[2] ? "، الطبقة " + ar(p[2]) : ""}</span></a>`;
   }).join("");
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / <a href="#/chains?b=${key}">الأسانيد</a> / ${esc(b.name)}</div>
@@ -99,7 +99,7 @@ export async function narratorsPage({ q }) {
     <div class="rowlist">${top.map(id => {
       const p = idx[id];
       return `<a href="#/narrator/${id}"><div class="r1"><span class="narr n${p[5] || 0}">${esc(shortName(p[0]))}</span></div>
-        <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""} · ${ar(p[3])} صلة في الشبكة</div></a>`;
+        <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}، وله ${ar(p[3])} صلة في الشبكة</div></a>`;
     }).join("")}</div>`);
 }
 
@@ -127,7 +127,7 @@ export async function narratorPage({ parts, app }) {
     const q = idx[id] || ["؟", null, null, 0, null, 0, "؟"];
     return `<a href="#/narrator/${id}" style="display:block;padding:7px 0;border-bottom:1px solid #f0e9da">
       <span class="narr n${q[5] || 0}">${esc(q[6] || shortName(q[0]))}</span>
-      <span class="small muted"> ${q[1] ? "ت " + ar(q[1]) : ""} · ${ar(w)} طريق</span></a>`;
+      <span class="small muted"> ${q[1] ? "ت " + ar(q[1]) : ""}، و${ar(w)} طريق</span></a>`;
   }).join("");
   const had = (p.h || []).map(([bi, ix]) => {
     const bk = meta().books[bi];
@@ -156,7 +156,7 @@ export async function narratorPage({ parts, app }) {
     <div class="hadith-head">
       <div><h1 style="color:var(--n${cls})">${esc(disp)}</h1>
         ${disp !== p.n ? `<p class="small muted" style="max-width:70ch">نص الترجمة: ${esc(p.n)}</p>` : ""}
-        <p class="muted">${p.k ? "كنيته: " + esc(p.k) + " · " : ""}${p.s ? "نسبته: " + esc(p.s) + " · " : ""}${p.l ? "لقبه: " + esc(p.l) + " · " : ""}${p.d ? "ت " + ar(p.d) + "هـ" : ""}${p.t ? " · الطبقة " + ar(p.t) : ""}</p></div>
+        <p class="muted">${p.k ? "كنيته: " + esc(p.k) + "، " : ""}${p.s ? "نسبته: " + esc(p.s) + "، " : ""}${p.l ? "لقبه: " + esc(p.l) + "، " : ""}${p.d ? "ت " + ar(p.d) + "هـ" : ""}${p.t ? "، الطبقة " + ar(p.t) : ""}</p></div>
       <button class="btn ghost" id="nflag">علّم وقفة</button>
     </div>
     <div class="grid two" style="margin-top:18px">
