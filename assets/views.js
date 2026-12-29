@@ -46,7 +46,7 @@ export function chainHTML(ch, idx, i) {
   const unres = (ch.l || []).filter(l => !l[1]).length;
   return `<div class="chain">
     <div class="chain-head">
-      <span class="cn">السند ${ar(i + 1)} · ${ar((ch.l || []).length)} ${(ch.l || []).length === 1 ? "راوٍ" : "رجال"}${unres ? ` · ${ar(unres)} غير محسوم` : ""}</span>
+      <span class="cn">السند ${ar(i + 1)} · ${ar((ch.l || []).length)} ${(ch.l || []).length === 1 ? "راوٍ" : "رجال"}${unres ? `، منهم ${ar(unres)} غير محسوم` : ""}</span>
       <span>${prob} <button class="btn ghost small rawtoggle" data-i="${i}">النص كما في الأصل</button></span>
     </div>
     <div class="chain-flow">${links}</div>

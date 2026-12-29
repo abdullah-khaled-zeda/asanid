@@ -123,12 +123,12 @@ export async function narratorPage({ parts, app }) {
   const teachers = [], students = [];
   net.forEach(([a, b, w]) => { if (a === pid) teachers.push([b, w]); if (b === pid) students.push([a, w]); });
   teachers.sort((x, y) => y[1] - x[1]); students.sort((x, y) => y[1] - x[1]);
-  const li = arr => arr.slice(0, 25).map(([id, w]) => {
+  const li = arr => arr.length === 0 ? `<p class="small muted" style="margin:0">مفيش صلات مسجَّلة للراوي ده في البيانات.</p>` : arr.slice(0, 25).map(([id, w]) => {
     const q = idx[id] || ["؟", null, null, 0, null, 0, "؟"];
     return `<a href="#/narrator/${id}" style="display:block;padding:7px 0;border-bottom:1px solid #f0e9da">
       <span class="narr n${q[5] || 0}">${esc(q[6] || shortName(q[0]))}</span>
       <span class="small muted"> ${q[1] ? "ت " + ar(q[1]) : ""} · ${ar(w)} طريق</span></a>`;
-  }).join("") || `<p class="small muted">مفيش صلات مسجَّلة.</p>`;
+  }).join("");
   const had = (p.h || []).map(([bi, ix]) => {
     const bk = meta().books[bi];
     return `<a href="#/hadith/${bk.key}/${ix + 1}" style="display:block;padding:7px 0;border-bottom:1px solid #f0e9da">
