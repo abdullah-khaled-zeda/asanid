@@ -408,3 +408,10 @@ body.page-dark .tafbox{background:#101d18;color:#e9e4d6;border-color:#2a3d33}
 .tcycle{font-size:13px;color:#9fbfae;min-height:18px}
 .trow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .seg-sm button{font-size:13px;padding:6px 12px}
+
+/* ---------- الأركان ---------- */
+.arkan{padding:16px 0;border-bottom:1px solid var(--line,#e6dfd0)}
+.arkan h2{display:flex;align-items:center;gap:10px;font-size:22px;margin:0 0 8px}
+.arkan .wn{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#0f3d2e;color:#f6e7bd;font-size:14px;align-items:center;justify-content:center}
+.ark-aya{margin:8px 0 10px;display:flex;flex-direction:column;gap:8px}
+.ark-nums{margin:10px 0 0;padding-inline-start:18px;line-height:1.9}
