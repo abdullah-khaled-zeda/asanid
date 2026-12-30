@@ -8,6 +8,9 @@ import * as WK from "./weak.js";
 import * as FQ from "./fiqh.js";
 import * as KN from "./kunyas.js";
 
+export const VERSION = "v1.3";        // يظهر في الفوتر عشان تعرف الصفحة شغالة على أنهي نسخة
+export const BUILD = "2026-12-30";
+
 export const CONFIG = {
   PUBLIC: true,                  // open site: no gate, indexed
   PASS_SHA: "03d864d7a4e2ce26c75e61bca6f41e66319162b26ac62925a61a0d4d0b01968e",
@@ -262,6 +265,7 @@ async function boot() {
   $("#gate-btn").addEventListener("click", gateSubmit);
   $("#gate-input").addEventListener("keydown", e => { if (e.key === "Enter") gateSubmit(); });
   const rb = $("#ribbon"); if (rb) rb.hidden = CONFIG.PUBLIC;
+  const ver = $("#ver"); if (ver) ver.textContent = `${VERSION} · ${BUILD}`;
   const ok = await gateCheck();
   window.addEventListener("hashchange", route);
   if (ok) route();
@@ -270,6 +274,14 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
       reg.update().catch(() => {});
+      // a new deploy must land without the reader clearing anything: ask often,
+      // and reload once when the new worker takes over
+      setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloaded) return; reloaded = true; location.reload();
+      });
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") reg.update().catch(() => {});
       });

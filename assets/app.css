@@ -646,3 +646,5 @@ table.data td{border-bottom-color:rgba(212,175,55,.14)}
 .nav a{color:#cfd3dd}
 .nav a.on{background:var(--blue);color:#fff}
 .icon-btn,.mode-btn{color:#e8ecf3}
+
+.foot-ver{font-size:12px;color:var(--muted);opacity:.85;margin:0 0 4px}

@@ -1,7 +1,7 @@
 // أسانيد — offline shell.
 // The app shell is network-first: an online visitor always gets the current deploy.
 // Data files are cache-first: big, and offline reading matters more than freshness.
-const CACHE = "asanid-v8";
+const CACHE = "asanid-v9";
 const SHELL = ["./", "./index.html", "./assets/app.css", "./assets/app.js",
   "./assets/views.js", "./assets/views2.js", "./assets/views3.js", "./assets/graph.js",
   "./assets/worship.js", "./assets/quran.js", "./assets/seerah.js", "./assets/hijri.js",
@@ -12,6 +12,7 @@ const SHELL = ["./", "./index.html", "./assets/app.css", "./assets/app.js",
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
+self.addEventListener("message", e => { if (e.data === "skip-waiting") self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -34,9 +35,10 @@ self.addEventListener("fetch", e => {
       } catch (err) { throw err; }
     }
     try {
-      // no-cache: revalidate with the server, so the browser's HTTP cache cannot
-      // hand back an asset from a previous deploy (GitHub Pages sends ETag, so this is a 304 when nothing changed).
-      const r = await fetch(e.request, { cache: "no-cache" });
+      // the document itself is never served from the HTTP cache: a new deploy must
+      // reach the reader on the next open, not ten minutes later
+      const opts = e.request.mode === "navigate" ? { cache: "no-store" } : { cache: "no-cache" };
+      const r = await fetch(e.request, opts);
       if (r.ok) cache.put(e.request, r.clone());
       return r;
     } catch (err) {
