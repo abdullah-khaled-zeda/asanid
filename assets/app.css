@@ -608,3 +608,18 @@ table.data td{border-bottom-color:rgba(212,175,55,.14)}
 .name-tag:hover{text-decoration:none;border-color:var(--gold);color:#e3c77b}
 .name-tag .np-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
 .name-tag .nt-go{margin-inline-start:10px;padding-inline-start:9px;border-inline-start:1px solid rgba(212,175,55,.3);font-size:10.5px;color:var(--muted);opacity:.85}
+
+/* ---------- fiqh index ---------- */
+.fq-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.fq-card{background:var(--paper2);border:1px solid rgba(212,175,55,.20);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.fq-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.fq-head h3{margin:0;font-size:18px}
+.fq-num{font-size:12.5px;color:var(--muted)}
+.fq-rows{display:grid;gap:4px}
+.fq-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 0;
+  border-bottom:1px dashed rgba(212,175,55,.14);color:var(--ink);font-size:13.5px}
+.fq-row:last-child{border-bottom:0}
+.fq-row:hover{text-decoration:none;color:var(--goldtxt)}
+.fq-b{color:var(--muted);font-size:12.5px}
+.fq-name{color:#c8d2e2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fq-c{color:var(--gold);font-size:12.5px}

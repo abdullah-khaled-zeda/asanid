@@ -308,8 +308,9 @@ export async function drawRadialGraph(app, opts) {
         else { ctx.moveTo(bx + r, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, r); ctx.arcTo(bx + bw, by + bh, bx, by + bh, r); ctx.arcTo(bx, by + bh, bx, by, r); ctx.arcTo(bx, by, bx + bw, by, r); }
         ctx.fillStyle = "rgba(10,12,18,.9)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(212,175,55,.35)"; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = "rgba(227,199,123,.95)";
+        ctx.strokeStyle = it.b.color; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = it.b.color;
         ctx.fillText(label, bx + 7, y);
         y -= 19;
       }
