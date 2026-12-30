@@ -330,7 +330,8 @@ export async function asmaPage({ app }) {
 /* ---------------- أذكار الصباح والمساء ---------------- */
 export async function adhkarDailyPage({ app }) {
   const list = await (await fetch("data/adhkar_am_pm.json")).json();
-  const groups = [{ id: 0, name: "أذكار الصباح" }, { id: 1, name: "أذكار المساء" }];
+  // type 0 = تُقال في الصباح والمساء، 1 = خاص بالصباح، 2 = خاص بالمساء
+  const groups = [{ id: "am", name: "أذكار الصباح", types: [0, 1] }, { id: "pm", name: "أذكار المساء", types: [0, 2] }];
   const key = "asanid.adhkarDaily";
   const st = Object.assign({}, JSON.parse(localStorage.getItem(key) || "{}"));
   const html = W(`
@@ -338,7 +339,7 @@ export async function adhkarDailyPage({ app }) {
     <h1>أذكار الصباح والمساء</h1>
     <p class="lead">${ar(list.length)} ذكرًا بنصّها وعددها وفضلها ومصدرها كما هي في قاعدة بيانات مفتوحة (ترخيص MIT)، مع عدّاد لكل ذكر محفوظ على جهازك.</p>
     ${groups.map(g => {
-      const items = list.filter(x => x.t === g.id);
+      const items = list.filter(x => g.types.includes(x.t));
       if (!items.length) return "";
       return `<h2 style="margin:18px 0 8px">${g.name}</h2>
       <div class="adhkar">${items.map(it => `<section class="adh">
