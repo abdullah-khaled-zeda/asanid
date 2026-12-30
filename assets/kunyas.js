@@ -21,9 +21,9 @@ export async function kunyasPage() {
     <div class="section-head"><h2>أكتر الكنيات اشتراكًا</h2><span class="small muted">${ar(d.top.length)} كنية من ${ar(t.shared)}</span></div>
     <div class="k-wrap">
       <table class="data k-table">
-        <thead><tr><th>#</th><th>الكنية</th><th>كام راويًا</th><th>نماذج من الأسماء الكاملة (ناس مختلفين)</th></tr></thead>
+        <thead><tr><th>#</th><th>الكنية</th><th>كم راويًا</th><th>نماذج من الأسماء الكاملة (ناس مختلفين)</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p class="small muted" style="margin-top:14px">الأرقام محسوبة من تراجم الرواة في البيانات (تقريب التهذيب) ومن أسماء الأسانيد كما وردت. القاعدة مشروحة كمان في <a href="#/ontology">بنية البيانات</a>.</p>`);
+    <p class="small muted" style="margin-top:14px">الأرقام محسوبة من تراجم الرواة في البيانات (تقريب التهذيب) ومن أسماء الأسانيد كما وردت. والقاعدة مشروحة أيضًا في <a href="#/ontology">بنية البيانات</a>.</p>`);
 }

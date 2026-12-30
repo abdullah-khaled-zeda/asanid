@@ -24,7 +24,7 @@ export async function chainsPage({ q }) {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / تصفح بالسند</div>
     <h1>تصفح بالسند</h1>
-    <p class="lead">الأسانيد مجموعة بمعرّفات الرواة: السندان اللي رجالهم نفس الأشخاص — ولو اختلفت صيغة الاسم — بيجمعوا في سند واحد. الحلقة اللي اسمها ما اتحسمش بتُحفظ كموضع فاضي، فسندان فيهم نفس المواضع غير المحسومة بس هما اللي بيتطابقوا.</p>
+    <p class="lead">الأسانيد مجموعة بمعرّفات الرواة: السندان اللذان رجالهما نفس الأشخاص — ولو اختلفت صيغة الاسم — يُجمعان في سند واحد. الحلقة التي لم يُحسم اسمها تُحفظ كموضع فاضي، فسندان فيهم نفس المواضع غير المحسومة بس هما اللي بيتطابقوا.</p>
     <div class="filters"><select id="chain-book">${opts}</select>
       <span class="chip">${ar(chains.length)} سند في ${esc(b.name)}</span></div>
     <div class="rowlist">${rows}</div>
@@ -72,7 +72,7 @@ export async function chainPage({ parts }) {
         ${c.n > nums.length ? `<p class="small muted">معروض ${ar(nums.length)} من ${ar(c.n)}.</p>` : ""}
       </div>
     </div>
-    <p class="small muted" style="margin-top:14px">التجميع بمعرّفات الرواة المسجَّلة في البيانات، مش بنص الاسم. الموضع غير المحسوم بيفضل موضعًا فاضيًا في المفتاح.</p>`);
+    <p class="small muted" style="margin-top:14px">التجميع بمعرّفات الرواة المسجَّلة في البيانات، لا بنص الاسم. والموضع غير المحسوم يبقى موضعًا فاضيًا في المفتاح.</p>`);
 }
 
 /* ---------------- narrators ---------------- */
@@ -172,7 +172,7 @@ export async function narratorPage({ parts, app }) {
         ${p.dn ? `<p class="small muted" style="margin-top:10px">${esc(p.dn)}</p>` : ""}</div>
       <div class="card"><h3>صيغ اسمه</h3>
         <table class="data"><tbody>${aliases || `<tr><td class="muted">لا توجد صيغ مسجَّلة</td></tr>`}</tbody></table>
-        <p class="small muted" style="margin-top:10px">الصيغ دي هي اللي اتطابق بيها في الأسانيد؛ المطابقة بتبدأ بالأطول أولًا.</p></div>
+        <p class="small muted" style="margin-top:10px">هذه الصيغ هي التي طُوبقت بها الأسانيد؛ والمطابقة تبدأ بالأطول أولًا.</p></div>
     </div>
     <div class="grid two" style="margin-top:14px">
       <div class="card"><h3>شيخه (يروي عنهم)</h3>${li(teachers)}</div>
