@@ -584,7 +584,7 @@ export async function drawRadialGraph(app, opts) {
 
   function listHTML(pid, dir) {
     const rows = (dir === "up" ? studentOf.get(pid) : teacherOf.get(pid)) || [];
-    if (!rows.length) return `<div class="np-empty">${dir === "up" ? "مفيش شيخ معروف في البيانات" : "مفيش تلميذ مسجَّل"}</div>`;
+    if (!rows.length) return `<div class="np-empty">${dir === "up" ? "لا يوجد شيخ معروف في البيانات" : "لا يوجد تلميذ مسجَّل"}</div>`;
     const top = rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
     return top.map(([o, w]) => {
       const od = byId.get(o);

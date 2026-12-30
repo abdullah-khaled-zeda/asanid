@@ -82,10 +82,10 @@ export function chainHTML(ch, idx, i, same) {
 
 export function gradesHTML(item) {
   const g = item.g || [];
-  if (!g.length) return `<div class="note">مفيش حكم مسجَّل على الحديث ده في المصدر.${["bukhari", "muslim"].includes(S.curBook) ? " الصحيحان حكمهما مقبول بالإجماع، والمصدر ما بيسجلش حكمًا لكل حديث." : ""}</div>`;
+  if (!g.length) return `<div class="note">لا يوجد حكم مسجَّل على هذا الحديث في المصدر.${["bukhari", "muslim"].includes(S.curBook) ? " الصحيحان حكمهما مقبول بالإجماع، والمصدر ما بيسجلش حكمًا لكل حديث." : ""}</div>`;
   return `<div class="card">${g.map(([grade, by]) =>
     `<div class="grade-row"><span class="grade-val">${esc(grade)}</span><span class="small muted">— قاله ${esc(by)}</span></div>`).join("")}
-    <p class="small muted" style="margin:10px 0 0">الحكم منقول باسم صاحبه من المصدر، والموقع ناقل مش حاكم.</p></div>`;
+    <p class="small muted" style="margin:10px 0 0">الحكم منقول باسم صاحبه من المصدر، والموقع ناقل لا حاكم.</p></div>`;
 }
 
 /* ---------------- home ---------------- */
@@ -141,7 +141,7 @@ export async function homePage() {
     <div class="hero-top">
       <div class="eyebrow">القرآن، والكتب الستة بأسانيدها، ورجالها</div>
       <h1>كل حديث بسنده، وكل راوٍ بترجمته، وكل قول بصاحبه</h1>
-      <p class="lead">تصفح الكتب الستة بالسند مش بالحديث بس: تختار الكتاب، تشوف أسانيده، تدوس على سند تشوف كل أحاديثه ورجاله. وكل حكم وكل ترجمة معروضين بمصدرهم، واللي مش محسوم معروض إنه مش محسوم.</p>
+      <p class="lead">تصفَّح الكتب الستة بالسند لا بالحديث وحده: تختار الكتاب، فترى أسانيده، وتضغط على سند فترى كل أحاديثه ورجاله. وكل حكم وكل ترجمة معروضين بمصدرهما، وما لم يُحسم معروض على أنه غير محسوم.</p>
       <div class="searchbar">
         <input id="home-q" type="search" placeholder="ابحث في نص الأحاديث… مثال: إنما الأعمال بالنيات">
         <button class="btn primary" id="home-go">بحث</button>
@@ -149,7 +149,7 @@ export async function homePage() {
     </div>
   </section>
 
-  <div class="section-head"><h2>الأقسام</h2><span class="small muted">دوس على أي قسم يفتح</span></div>
+  <div class="section-head"><h2>الأقسام</h2><span class="small muted">اضغط على أي قسم ليُفتح</span></div>
   ${sectHTML}
 
   <div class="section-head"><h2>أرقام الموقع</h2></div>
@@ -286,8 +286,8 @@ export async function hadithPage({ parts, app }) {
     </div>`;
   const locked = research && !attempted ? `
     <div class="lock" id="lockbox">
-      <h3>الخلاصة مقفولة — وضع البحث</h3>
-      <p class="small muted">اقرا الأسانيد والطرق الأول، وحدد إنت أقوى طريق في نظرك، وبعدها افتح الخلاصة.</p>
+      <h3>الخلاصة مغلقة — وضع البحث</h3>
+      <p class="small muted">اقرأ الأسانيد والطرق أولًا، وحدِّد أقوى طريق في نظرك، ثم افتح الخلاصة.</p>
       <div class="attempt">
         <label for="pick">أقوى طريق عندك</label>
         <select id="pick">${chains.map((c, i) => `<option value="${i}">السند ${ar(i + 1)} — ${ar((c.l || []).length)} رجل</option>`).join("")}</select>
@@ -317,10 +317,10 @@ export async function hadithPage({ parts, app }) {
     </div>
     <div id="tab-isnad">
       ${sameK ? `<div class="card" style="margin:0 0 14px"><b>أحاديث بنفس السند في ${esc(book.name)}</b>
-        <p class="small muted" style="margin:6px 0 8px">السند ده جه في أحاديث تانية في نفس الكتاب — أسهل للحفظ والمقارنة.</p>
+        <p class="small muted" style="margin:6px 0 8px">هذا السند ورد في أحاديث أخرى في الكتاب نفسه — وهو أسهل للحفظ والمقارنة.</p>
         <a class="btn primary sm" href="#/chain/${key}/${encodeURIComponent(sameK)}">افتح كل الأحاديث بنفس السند ←</a></div>` : ""}
-      ${chains.length ? chains.map((c, i) => chainHTML(c, idx, i, null)).join("") : `<div class="note">مفيش سند مسرود للحديث ده في المصدر: النص مذكور بدون سلسلة رجال.</div>`}
-      ${chains.length ? `<p class="small muted">الأسماء الملونة في النص والسند بتتبع قول الناقد المسجَّل في ترجمة الراوي. <button class="btn ghost sm" id="open-legend">دليل الألوان</button></p>` : ""}
+      ${chains.length ? chains.map((c, i) => chainHTML(c, idx, i, null)).join("") : `<div class="note">لا يوجد سند مسرود لهذا الحديث في المصدر: النص مذكور دون سلسلة رجال.</div>`}
+      ${chains.length ? `<p class="small muted">الأسماء الملوَّنة في النص والسند تتبع قول الناقد المسجَّل في ترجمة الراوي. <button class="btn ghost sm" id="open-legend">دليل الألوان</button></p>` : ""}
     </div>
     <div id="tab-hukm" hidden>${locked}</div>
     <div id="tab-src" hidden>
@@ -377,7 +377,7 @@ function wireHadith(app, key, num, item, chains, ak, refLine, bodyHTML, idx) {
   if (unlock) unlock.addEventListener("click", () => {
     const pick = app.querySelector("#pick").value, note = app.querySelector("#note").value.trim();
     saveAttempt(ak, { pick: +pick, note, at: new Date().toISOString() });
-    toast("اتسجلت محاولتك — الخلاصة اتفتحت");
+    toast("سُجِّلت محاولتك — فُتحت الخلاصة");
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
   const fb = app.querySelector("#flag-btn");
@@ -430,7 +430,7 @@ export function showFlagForm(app, key, num) {
     const note = slot.querySelector("#fl-note").value.trim();
     if (!note) { toast("اكتب الملاحظة الأول"); return; }
     addFlag({ page: `#/hadith/${key}/${num}`, target: `hadith:${key}:${num}`, kind: slot.querySelector("#fl-kind").value, note, where: "hadith page", owner: localStorage.getItem("asanid.reviewer") || "مراجع" });
-    slot.innerHTML = `<div class="note">اتسجلت الوقفة. <a href="#/review">شوفها في صفحة المراجعة</a>.</div>`;
+    slot.innerHTML = `<div class="note">اتسجلت الوقفة. <a href="#/review">انظرها في صفحة المراجعة</a>.</div>`;
     toast("اتسجلت الوقفة");
   });
 }

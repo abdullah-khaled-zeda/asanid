@@ -37,7 +37,7 @@ export async function weakPage({ app, q }) {
     <div class="section-head"><h2>التصنيف</h2><span class="small muted">${ar(items.length)} في التصفية الحالية</span></div>
     <div class="chips">${chips}</div>
     <div class="chips" style="margin-top:8px">${bookChips}</div>
-    <div class="wlist">${rows || `<p class="muted">مفيش أحاديث بالتصنيف ده.</p>`}</div>
+    <div class="wlist">${rows || `<p class="muted">لا توجد أحاديث في هذا التصنيف.</p>`}</div>
     ${items.length > shown.length ? `<p class="small muted">معروض ${ar(shown.length)} من ${ar(items.length)}. ضيّق التصفية بالكتاب أو التصنيف تشوف الباقي.</p>` : ""}
     <p class="small muted" style="margin-top:16px">مصدر الأحكام: isnady-data (موسومة Unlicense) — نفس عبارات الحكم المعروضة في صفحة كل حديث. مفيش حكم مولَّد من الموقع ولا من الذكاء الاصطناعي.</p>`);
 }

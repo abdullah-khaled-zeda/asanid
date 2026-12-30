@@ -152,15 +152,15 @@ function wirePrayer(app, P) {
     method = e.target.value; localStorage.setItem("asanid.method", method); draw();
   });
   app.querySelector("#pr-geo").addEventListener("click", () => {
-    if (!navigator.geolocation) return toast("المتصفح ما بيدعمش تحديد الموقع");
+    if (!navigator.geolocation) return toast("المتصفح لا يدعم تحديد الموقع");
     navigator.geolocation.getCurrentPosition(pos => {
       Object.assign(state, { name: "موقعي", lat: pos.coords.latitude, lng: pos.coords.longitude, tz: -new Date().getTimezoneOffset() / 60 });
       localStorage.setItem("asanid.loc", JSON.stringify(state));
-      draw(); toast("اتحدد الموقع على جهازك بس، مفيش حاجة اتبعتت لأي جهة");
+      draw(); toast("حُدِّد الموقع على جهازك فقط، ولم يُرسَل شيء إلى أي جهة");
     }, () => toast("ما قدرناش ناخد الموقع"), { enableHighAccuracy: false, timeout: 8000 });
   });
   app.querySelector("#pr-adhan").addEventListener("click", async () => {
-    if (!("Notification" in window)) return toast("المتصفح ما بيدعمش التنبيهات");
+    if (!("Notification" in window)) return toast("المتصفح لا يدعم التنبيهات");
     const p = await Notification.requestPermission();
     if (p !== "granted") return toast("التنبيهات مرفوضة من المتصفح");
     const t = P.prayerTimes({ lat: state.lat, lng: state.lng, tz: state.tz, date: new Date(), method });
@@ -175,7 +175,7 @@ function wirePrayer(app, P) {
         return;
       }
     }
-    toast("مواقيت النهارده خلصت — التنبيه بيشتغل وانت فاتح الصفحة");
+    toast("انتهت مواقيت اليوم — والتنبيه يعمل وأنت فاتح الصفحة");
   });
 }
 
@@ -302,7 +302,7 @@ export async function ontologyPage() {
         <tr><td>يروي عنه (تلميذ)</td><td>راوي → راوي</td><td>عكس العلاقة السابقة</td></tr>
         <tr><td>حُكم عليه</td><td>حديث → حكم</td><td>من المصدر باسم صاحبه</td></tr>
         <tr><td>وُصف بـ</td><td>راوي → ترجمة</td><td>من التقريب بنصه</td></tr>
-        <tr><td class="muted">متابعة / شاهد</td><td class="muted">حديث → حديث</td><td class="muted">غير محسوبة — مش موجودة في البيانات</td></tr>
+        <tr><td class="muted">متابعة / شاهد</td><td class="muted">حديث → حديث</td><td class="muted">غير محسوبة — غير موجودة في البيانات</td></tr>
       </tbody></table>
     </div>
     <div class="card" style="margin-top:14px">
@@ -377,7 +377,7 @@ export async function reviewPage({ app }) {
           localStorage.setItem("asanid.flags", JSON.stringify(S.flags));
           toast(`اتضافت ${added} وقفة${merged ? ` واتقفلت ${merged}` : ""}`);
           window.dispatchEvent(new HashChangeEvent("hashchange"));
-        } catch (e) { toast("الملف مش مقروء"); }
+        } catch (e) { toast("الملف غير مقروء"); }
       });
     }
     app.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => {
@@ -404,7 +404,7 @@ export async function reviewPage({ app }) {
         <span class="chip">${ar(flags.length)} مفتوحة</span><span class="chip g">${ar(all.length - flags.length)} مقفولة</span>
       </div>
       <div class="note" style="margin-top:12px">
-        <b>الوقفات محفوظة في المتصفح ده بس.</b> لما تخلص، اضغط «تصدير الوقفات» وابعت الملف. ولو راجعت من جهاز تاني، صدّر من هناك واستورد الملف هنا — الاستيراد بيدمج بالمعرّف من غير تكرار.
+        <b>الوقفات محفوظة في هذا المتصفح فقط.</b> لما تخلص، اضغط «تصدير الوقفات» وابعت الملف. ولو راجعت من جهاز تاني، صدّر من هناك واستورد الملف هنا — الاستيراد بيدمج بالمعرّف من غير تكرار.
       </div>
       <p class="small muted" style="margin-top:10px">كل وقفة مربوطة بمعرّف الحديث أو الراوي، فبتفضل ظاهرة بعد أي تعديل في الصفحة.</p>
     </div>
@@ -412,7 +412,7 @@ export async function reviewPage({ app }) {
     ${flags.length ? `<ul class="flaglist">${flags.map(f => `<li>
       <div><b>${({isnad:"في السند",grade:"في الحكم",name:"في اسم راوٍ",text:"في نص الحديث"})[f.kind] || esc(f.kind)}</b> — ${esc(f.note)}</div>
       <div class="flagmeta">${esc(f.owner || "مراجع")} · ${new Date(f.at).toLocaleString("ar-EG")} · <a href="${esc(f.page)}">مكانها في الصفحة</a> · ${esc(f.target)}</div>
-      <button class="btn ghost small" data-close="${f.id}" style="margin-top:8px">إغلاق الوقفة</button></li>`).join("")}</ul>` : `<div class="note">مفيش وقفات مفتوحة.</div>`}
+      <button class="btn ghost small" data-close="${f.id}" style="margin-top:8px">إغلاق الوقفة</button></li>`).join("")}</ul>` : `<div class="note">لا توجد وقفات مفتوحة.</div>`}
     ${all.length - flags.length ? `<div class="section-head"><h2>مقفولة</h2></div><ul class="flaglist">${all.filter(f => f.status === "closed").map(f => `<li><div>${esc(f.note)}</div><div class="flagmeta">اتقفلت: ${esc(f.reason)} · ${new Date(f.closedAt).toLocaleString("ar-EG")}</div></li>`).join("")}</ul>` : ""}`);
 }
 
@@ -450,7 +450,7 @@ async function otherHits(v) {
       <div class="r2">${esc(x.s || "")}</div></a>`).join("")}</div>`);
   if (nm.length) blocks.push(`<div class="section-head"><h2>أسماء الله الحسنى (${ar(nm.length)})</h2><a class="small" href="#/asma">الأسماء</a></div>
     <div class="rowlist">${nm.map(x => `<a href="#/asma"><div class="r1">${esc(x.n || "")}</div><div class="r2">${esc((x.m || "").slice(0, 120))}</div></a>`).join("")}</div>`);
-  return blocks.length ? blocks.join("") : `<div class="note">مفيش نتايج في المصحف ولا الأذكار ولا الأسماء.</div>`;
+  return blocks.length ? blocks.join("") : `<div class="note">لا توجد نتائج في المصحف ولا الأذكار ولا الأسماء.</div>`;
 }
 
 function wireNetLevel(app) {
@@ -504,7 +504,7 @@ export async function afterRender({ parts, q, app }) {
         .sort((a, b) => b[1][3] - a[1][3]).slice(0, 40);
       app.querySelector("#nar-top").innerHTML = ids.map(([id, p]) =>
         `<a href="#/narrator/${id}"><div class="r1"><span class="narr n${p[5] || 0}">${esc(p[6] || shortName(p[0]))}</span></div>
-         <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}، و${ar(p[3])} صلة</div></a>`).join("") || `<div class="note">مفيش نتايج.</div>`;
+         <div class="r2">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}، و${ar(p[3])} صلة</div></a>`).join("") || `<div class="note">لا توجد نتائج.</div>`;
     }));
     const input = app.querySelector("#nar-q"), res = app.querySelector("#nar-results");
     let t;
@@ -526,14 +526,14 @@ export async function afterRender({ parts, q, app }) {
     const input = app.querySelector("#s-q"), res = app.querySelector("#s-res"), bk = app.querySelector("#s-book");
     const run = async () => {
       const v = input.value.trim(); if (!v) return;
-      res.innerHTML = `<p class="muted">بيدوّر…</p>`;
+      res.innerHTML = `<p class="muted">جارٍ البحث…</p>`;
       const hits = await searchDocs(v, 40);
       const idx = await personIndex();
       const filtered = bk.value ? hits.filter(h => h.book === bk.value) : hits;
       res.innerHTML = `<p class="small muted">${ar(filtered.length)} نتيجة</p>` + (filtered.length ? `<div class="rowlist">${filtered.map(h => {
         const b = bookByKey(h.book);
         return `<a href="#/hadith/${h.book}/${h.idx + 1}"><div class="r1"><span class="numtag">${ar(h.idx + 1)}</span>${esc(b.name)}</div></a>`;
-      }).join("")}</div>` : `<div class="note">مفيش نتايج.</div>`);
+      }).join("")}</div>` : `<div class="note">لا توجد نتائج.</div>`);
       // fill snippets from chunks
       for (const h of filtered) {
         const rec = await hadithRecord(h.book, String(h.idx + 1));
@@ -543,7 +543,7 @@ export async function afterRender({ parts, q, app }) {
     };
     const runAll = async () => {
       await run();
-      if (more) { more.innerHTML = `<p class="small muted">بيدوّر في المصحف والأذكار والأسماء…</p>`; more.innerHTML = await otherHits(input.value.trim()); }
+      if (more) { more.innerHTML = `<p class="small muted">جارٍ البحث في المصحف والأذكار والأسماء…</p>`; more.innerHTML = await otherHits(input.value.trim()); }
     };
     app.querySelector("#s-go").addEventListener("click", runAll);
     input.addEventListener("keydown", e => { if (e.key === "Enter") runAll(); });
@@ -553,7 +553,7 @@ export async function afterRender({ parts, q, app }) {
     const ta = app.querySelector("#v-text"), res = app.querySelector("#v-res");
     const run = async () => {
       const v = ta.value.trim(); if (v.length < 8) { res.innerHTML = `<div class="note">اكتب نصًا أطول شوية.</div>`; return; }
-      res.innerHTML = `<p class="muted">بيدوّر…</p>`;
+      res.innerHTML = `<p class="muted">جارٍ البحث…</p>`;
       const hits = await searchDocs(v, 8);
       if (!hits.length) { res.innerHTML = `<div class="note">ما لقيتش نصًا قريب. جرّب كلمات أقل أو أوضح.</div>`; return; }
       let html = "";
@@ -594,13 +594,13 @@ async function nextQuestion(app) {
     <p class="small muted">سؤال ${ar(QN)} — من ${esc(b.name)}، حديث ${ar(rec.item.n)}</p>
     <div class="chain-flow" style="font-size:18px">${links.map((l, i) =>
       i === ti ? `<span class="badge warn">؟</span>` : narrSpan(idx, l[1], l[0], l[3])).join(" ")}</div>
-    <p style="margin-top:12px">مين الراوي في الموضع المعلَّم؟</p>
+    <p style="margin-top:12px">مَن الراوي في الموضع المعلَّم؟</p>
     <div style="display:grid;gap:8px">${opts.map(id => `<button class="btn opt" data-id="${id}">${esc(shortName(idx[id][0]))}</button>`).join("")}</div>
     <p id="q-fb" class="small" style="margin-top:10px"></p></div>`;
   box.querySelectorAll(".opt").forEach(btn => btn.addEventListener("click", () => {
     const ok = +btn.dataset.id === right;
     box.querySelector("#q-fb").innerHTML = ok ? `<span style="color:var(--n1)">صح — ${esc(shortName(idx[right][0]))}</span>`
-      : `<span style="color:var(--n5)">لأ — الصح ${esc(shortName(idx[right][0]))}</span> · <a href="#/hadith/${b.key}/${rec.item.n}">شوف الحديث</a>`;
+      : `<span style="color:var(--n5)">لأ — الصح ${esc(shortName(idx[right][0]))}</span> · <a href="#/hadith/${b.key}/${rec.item.n}">اعرض الحديث</a>`;
     box.querySelectorAll(".opt").forEach(x => x.disabled = true);
   }));
 }

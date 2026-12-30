@@ -131,7 +131,7 @@ export async function narratorPage({ parts, app }) {
   const teachers = [], students = [];
   net.forEach(([a, b, w]) => { if (a === pid) teachers.push([b, w]); if (b === pid) students.push([a, w]); });
   teachers.sort((x, y) => y[1] - x[1]); students.sort((x, y) => y[1] - x[1]);
-  const li = arr => arr.length === 0 ? `<p class="small muted" style="margin:0">مفيش صلات مسجَّلة للراوي ده في البيانات.</p>` : arr.slice(0, 25).map(([id, w]) => {
+  const li = arr => arr.length === 0 ? `<p class="small muted" style="margin:0">لا توجد صلات مسجَّلة لهذا الراوي في البيانات.</p>` : arr.slice(0, 25).map(([id, w]) => {
     const q = idx[id] || ["؟", null, null, 0, null, 0, "؟"];
     return `<a href="#/narrator/${id}" style="display:block;padding:7px 0;border-bottom:1px solid #22252f">
       <span class="narr n${q[5] || 0}">${esc(q[6] || shortName(q[0]))}</span>
@@ -168,10 +168,10 @@ export async function narratorPage({ parts, app }) {
       <button class="btn ghost" id="nflag">علّم وقفة</button>
     </div>
     <div class="grid two" style="margin-top:18px">
-      <div class="card"><h3>قول النقاد</h3>${verdicts || `<p class="small muted">مفيش ترجمة مسجَّلة للراوي ده في المصدر — عشان كده معروض «غير محسوم».</p>`}
+      <div class="card"><h3>قول النقاد</h3>${verdicts || `<p class="small muted">لا توجد ترجمة مسجَّلة لهذا الراوي في المصدر — ولذلك يُعرض «غير محسوم».</p>`}
         ${p.dn ? `<p class="small muted" style="margin-top:10px">${esc(p.dn)}</p>` : ""}</div>
       <div class="card"><h3>صيغ اسمه</h3>
-        <table class="data"><tbody>${aliases || `<tr><td class="muted">مفيش صيغ مسجَّلة</td></tr>`}</tbody></table>
+        <table class="data"><tbody>${aliases || `<tr><td class="muted">لا توجد صيغ مسجَّلة</td></tr>`}</tbody></table>
         <p class="small muted" style="margin-top:10px">الصيغ دي هي اللي اتطابق بيها في الأسانيد؛ المطابقة بتبدأ بالأطول أولًا.</p></div>
     </div>
     <div class="grid two" style="margin-top:14px">
@@ -229,11 +229,11 @@ export async function searchPage({ q }) {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / بحث</div>
     <h1>بحث شامل</h1>
-    <p class="lead">بحث واحد في نصوص الكتب الستة، وكمان في آيات المصحف، والأذكار، وأسماء الله الحسنى. النتائج بتظهر كلها تحت.</p>
+    <p class="lead">بحث واحد في نصوص الكتب الستة، وكذلك في آيات المصحف والأذكار وأسماء الله الحسنى. وتظهر النتائج كلها أدناه.</p>
     <div class="searchbar"><input id="s-q" type="search" value="${esc(query)}" placeholder="اكتب كلمة أو جملة…"><button class="btn primary" id="s-go">ابحث</button></div>
     <div class="filters">
       <select id="s-book"><option value="">كل الكتب</option>${meta().books.map(b => `<option value="${b.key}">${esc(b.name)}</option>`).join("")}</select>
-      <span class="small muted" style="align-self:center">البحث في نص الحديث، مش في السند.</span>
+      <span class="small muted" style="align-self:center">البحث في نص الحديث، لا في السند.</span>
     </div>
     <div id="s-res"></div>
     <div id="s-more"></div>`);
@@ -244,7 +244,7 @@ export async function verifyPage() {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / تحقق من حديث</div>
     <h1>تحقق من حديث</h1>
-    <p class="lead">الصق نص حديث تعرفه — أو جزء منه — والموقع يدور عليه في الكتب الستة ويوريك أقرب النصوص ورقمها وسندها. النتيجة ترتيب تشابه، مش حكم على صحة الحديث.</p>
+    <p class="lead">ألصق نص حديث تعرفه — أو جزءًا منه — والموقع يبحث عنه في الكتب الستة ويعرض أقرب النصوص ورقمها وسندها. والنتيجة ترتيب تشابه، لا حكم على صحة الحديث.</p>
     <textarea id="v-text" placeholder="مثال: إنما الأعمال بالنيات وإنما لكل امرئ ما نوى" style="min-height:120px;font-size:18px"></textarea>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" id="v-go">دوّر</button>
       <span class="small muted" style="align-self:center">التشابه بيتجاهل التشكيل واختلاف رسم الحروف.</span></div>
