@@ -354,7 +354,7 @@ export async function drawRadialGraph(app, opts) {
   // a finger rarely lands exactly on a dot: take the nearest one within reach
   const TAP_R = () => (GEO.w < 520 ? 24 : 18);
   // the reader wanted to get much closer than before
-  const MAX_ZOOM = 9, MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 6.5, MIN_ZOOM = 0.5;
 
   function nearestNode(mx, my, radius) {
     let best = null, bd = radius;
