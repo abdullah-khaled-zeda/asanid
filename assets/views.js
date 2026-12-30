@@ -188,7 +188,7 @@ export async function bookPage({ parts }) {
   const sec = q.get("s");
   const page = +(q.get("p") || 0);
   const PAGE = 80;
-  let rows = list.map((x, i) => ({ ...x, i }));
+  let rows = list.map((x, i) => ({ ...x, i })).sort((a, b) => parseFloat(a.n) - parseFloat(b.n));
   if (sec) rows = rows.filter(x => String(x.s) === String(sec));
   const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
   const secOpts = sections.map(([n, t]) => `<option value="${n}" ${String(n) === String(sec) ? "selected" : ""}>${esc(t).slice(0, 70)}</option>`).join("");

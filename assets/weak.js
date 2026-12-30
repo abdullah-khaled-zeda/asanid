@@ -27,13 +27,13 @@ export async function weakPage({ app, q }) {
   const shown = items.slice(0, 200);
   const rows = shown.map(x => `<a class="wrow" href="#/hadith/${x.b}/${x.n}">
       <span class="wrow-n">${esc(x.b === "bukhari" ? "خ" : x.b === "muslim" ? "م" : x.b === "abudawud" ? "د" : x.b === "tirmidhi" ? "ت" : x.b === "nasai" ? "س" : "ج")} ${esc(x.n)}</span>
-      <span class="wrow-g"><span class="wtag w-${x.c}">${CATNAME[x.c]}</span> <span class="small muted" dir="ltr">${esc(x.g.join(" · "))}</span></span>
+      <span class="wrow-g"><span class="wtag w-${x.c}">${CATNAME[x.c]}</span><span style="display:block;margin-top:2px">${(x.g2 || x.g.map(g => [g, ""])).map(([gr, by]) => `<span class="small muted" style="display:block;overflow-wrap:anywhere"><span dir="ltr">${esc(gr)}</span>${by ? ` — ${esc(by)}` : ""}</span>`).join("")}</span></span>
     </a>`).join("");
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / الضعيف والموضوع</div>
     <h1>الضعيف والموضوع</h1>
-    <p class="lead">${ar(d.items.length)} حديثًا في الكتب الستة حكم المصدر عليها بضعف أو وضع أو نكارة أو شذوذ. كل سطر معروض بعبارة الحكم الأصلية كما هي في المصدر، والدوس عليه يفتح الحديث بسنده.</p>
-    <div class="note">الموقع ناقل مش حاكم: عبارة الحكم الإنجليزية منقولة حرفيًا من المصدر، والتصنيف العربي جنبها ترجمة لها. البخاري ومسلم مفيش لهم أحكام مسجَّلة في المصدر (وهم أصحّ الكتب)، فمش ظاهرين هنا — وده نقص في البيانات مش حكم عليهم. والحكم النهائي لأهل العلم.</div>
+    <p class="lead">${ar(d.items.length)} حديثًا في الكتب الستة حكم المصدر عليها بضعف أو وضع أو نكارة أو شذوذ. كل سطر معروض بكل عبارات الحكم اللي في المصدر ومعاها اسم صاحب كل حكم، والدوس عليه يفتح الحديث بسنده.</p>
+    <div class="note">الموقع ناقل مش حاكم: عبارة الحكم الإنجليزية منقولة حرفيًا من المصدر ومعاها اسم صاحبها، والتصنيف العربي جنبها ترجمة لها. ولو الحديث له أكتر من حكم عند أكتر من عالم، كله معروض — مش الأضعف بس. البخاري ومسلم مفيش لهم أحكام مسجَّلة في المصدر (وهم أصحّ الكتب)، فمش ظاهرين هنا — وده نقص في البيانات مش حكم عليهم. والحكم النهائي لأهل العلم.</div>
     <div class="section-head"><h2>التصنيف</h2><span class="small muted">${ar(items.length)} في التصفية الحالية</span></div>
     <div class="chips">${chips}</div>
     <div class="chips" style="margin-top:8px">${bookChips}</div>
