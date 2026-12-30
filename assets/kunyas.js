@@ -16,7 +16,7 @@ export async function kunyasPage() {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / الكنيات والألقاب</div>
     <h1>الكنيات والألقاب</h1>
-    <p class="lead">${ar(t.narrators)} راويًا في الشبكة، منهم ${ar(t.withKunya)} (${pct(t.withKunya, t.narrators)}٪) اسمهم فيه كنية، و${ar(t.distinct)} كنية مختلفة. والكنية لوحدها ما بتحددش شخصًا: ${ar(t.shared)} كنية يشترك فيها أكثر من راوٍ، و${ar(t.sharedNarrators)} راويًا داخلين في الاشتراك ده.</p>
+    <p class="lead">${ar(t.narrators)} راويًا في الشبكة، منهم ${ar(t.withKunya)} (${pct(t.withKunya, t.narrators)}٪) اسمهم فيه كنية، و${ar(t.distinct)} كنية مختلفة. والكنية لوحدها ما بتحددش شخصًا: ${ar(t.shared)} كنية يشترك فيها أكثر من راوٍ، و${ar(t.sharedNarrators)} راويًا داخلين في هذا الاشتراك.</p>
     <div class="note"><b>القاعدة:</b> الكنية المجردة مثل «أبو حفص» غامضة فعلًا، ولا تُحسم بالاسم وحدها أبدًا. والربط يبدأ من البيانات: أطول صيغة معروفة للراوي أولًا، ولو كان هناك أكثر من احتمال بقيت «غير محسومة» وغير مربوطة. وفي البيانات ${ar(t.unresolvedLinks)} حلقة سند باسم ما اتحسمش لراوي واحد، معروضة بنصها ومكتوب عليها إنها غير محسومة.</div>
     <div class="section-head"><h2>أكثر الكنيات اشتراكًا</h2><span class="small muted">${ar(d.top.length)} كنية من ${ar(t.shared)}</span></div>
     <div class="k-wrap">
