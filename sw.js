@@ -1,7 +1,7 @@
 // أسانيد — offline shell.
 // The app shell is network-first: an online visitor always gets the current deploy.
 // Data files are cache-first: big, and offline reading matters more than freshness.
-const CACHE = "asanid-v9";
+const CACHE = "asanid-v11";
 const SHELL = ["./", "./index.html", "./assets/app.css", "./assets/app.js",
   "./assets/views.js", "./assets/views2.js", "./assets/views3.js", "./assets/graph.js",
   "./assets/worship.js", "./assets/quran.js", "./assets/seerah.js", "./assets/hijri.js",
