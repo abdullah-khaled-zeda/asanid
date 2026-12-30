@@ -1,5 +1,5 @@
 // أسانيد — offline shell. Data files are cached as they are read.
-const CACHE = "asanid-v1";
+const CACHE = "asanid-v2";
 const SHELL = ["./", "./index.html", "./assets/app.css", "./assets/app.js",
   "./assets/views.js", "./assets/views2.js", "./assets/views3.js", "./assets/graph.js",
   "./data/meta.json", "./manifest.webmanifest"];
