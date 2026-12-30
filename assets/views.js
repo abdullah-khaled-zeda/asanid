@@ -82,7 +82,7 @@ export function chainHTML(ch, idx, i, same) {
 
 export function gradesHTML(item) {
   const g = item.g || [];
-  if (!g.length) return `<div class="note">لا يوجد حكم مسجَّل على هذا الحديث في المصدر.${["bukhari", "muslim"].includes(S.curBook) ? " الصحيحان حكمهما مقبول بالإجماع، والمصدر ما بيسجلش حكمًا لكل حديث." : ""}</div>`;
+  if (!g.length) return `<div class="note">لا يوجد حكم مسجَّل على هذا الحديث في المصدر.${["bukhari", "muslim"].includes(S.curBook) ? " الصحيحان حكمهما مقبول بالإجماع، والمصدر لا يسجّل حكمًا لكل حديث." : ""}</div>`;
   return `<div class="card">${g.map(([grade, by]) =>
     `<div class="grade-row"><span class="grade-val">${esc(grade)}</span><span class="small muted">— قاله ${esc(by)}</span></div>`).join("")}
     <p class="small muted" style="margin:10px 0 0">الحكم منقول باسم صاحبه من المصدر، والموقع ناقل لا حاكم.</p></div>`;
@@ -331,7 +331,7 @@ export async function hadithPage({ parts, app }) {
           <dt>رقم الحديث</dt><dd>${ar(num)}</dd>
           <dt>المصدر الرقمي</dt><dd>isnady-data — ${esc(book.name)} (Unlicense)</dd>
           <dt>التراجم</dt><dd>تقريب التهذيب لابن حجر العسقلاني</dd>
-          <dt>الطبعة والصفحة</dt><dd>${edLine ? edLine : "غير معروفة لهذا الحديث — المطابقة مع طبعة مطبوعة ما اتأكدتش، فما بنعرضش رقمًا"}</dd>
+          <dt>الطبعة والصفحة</dt><dd>${edLine ? edLine : "غير معروفة لهذا الحديث — المطابقة مع طبعة مطبوعة لم تتأكد، فلا نعرض رقمًا"}</dd>
         </dl>
         <p class="small muted" style="margin-top:12px">النص منقول كما هو. أي فراغ في البيانات معلن في <a href="#/sources">صفحة المصادر</a>.</p>
       </div>
