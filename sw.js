@@ -1,7 +1,7 @@
 // أسانيد — offline shell.
 // The app shell is network-first: an online visitor always gets the current deploy.
 // Data files are cache-first: big, and offline reading matters more than freshness.
-const CACHE = "asanid-v3";
+const CACHE = "asanid-v4";
 const SHELL = ["./", "./index.html", "./assets/app.css", "./assets/app.js",
   "./assets/views.js", "./assets/views2.js", "./assets/views3.js", "./assets/graph.js",
   "./data/meta.json", "./manifest.webmanifest"];
@@ -31,7 +31,9 @@ self.addEventListener("fetch", e => {
       } catch (err) { throw err; }
     }
     try {
-      const r = await fetch(e.request);
+      // no-cache: revalidate with the server, so the browser's HTTP cache cannot
+      // hand back an asset from a previous deploy (GitHub Pages sends ETag, so this is a 304 when nothing changed).
+      const r = await fetch(e.request, { cache: "no-cache" });
       if (r.ok) cache.put(e.request, r.clone());
       return r;
     } catch (err) {
