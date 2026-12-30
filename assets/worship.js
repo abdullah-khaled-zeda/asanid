@@ -110,7 +110,7 @@ export async function tasbihPage({ app }) {
   const html = W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / السبحة</div>
     <h1>السبحة</h1>
-    <p class="lead">اضغط في أي مكان في الدايرة لعدّ الذكر. العدد والذكر محفوظين على جهازك.</p>
+    <p class="lead">اضغط في أي مكان في الدائرة لعدّ الذكر. العدد والذكر محفوظان على جهازك.</p>
     <div class="tasbih">
       <div class="dhikr-chips" id="t-chips">
         ${ADHKAR.map((d, i) => `<button data-d="${i}" class="${i === st.dhikr ? "on" : ""}">${esc(d)}</button>`).join("")}
