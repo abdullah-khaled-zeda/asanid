@@ -42,6 +42,10 @@ export async function networkPage() {
         <h3>أرقام من الشبكة</h3>
         <div class="nums" id="net-numbers"></div>
         <h3>دليل الألوان</h3>
+        <div class="seg seg-sm" id="net-colorby">
+          <button data-colorby="band" class="on">الطبقة</button>
+          <button data-colorby="reliab">التوثيق</button>
+        </div>
         <div class="legend-mini" id="net-legend"></div>
         <p class="small muted" style="margin:8px 0 0">كل النقط رواة — اضغط على أي نقطة يفتح كارت باسمها، ومن الكارت تفتح صفحته.</p>
       </aside>

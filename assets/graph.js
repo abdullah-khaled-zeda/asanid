@@ -58,7 +58,7 @@ export async function drawRadialGraph(app, opts) {
     zoom: 1, ox: 0, oy: 0,
     hover: null, selected: null,
     book: "", cls: "", mode: "narrators", query: "",
-    showBooks: true, bookHits: [], lastBand: 5
+    showBooks: true, bookHits: [], lastBand: 5, colorBy: "band"
   };
   if (saved) {
     state.zoom = saved.zoom; state.ox = saved.ox; state.oy = saved.oy;
@@ -98,6 +98,23 @@ export async function drawRadialGraph(app, opts) {
   }
 
   function bandColor(b) { return (BANDS.find(x => x.id === b) || BANDS[4]).color; }
+
+  // colouring by what the critics said about the narrator (تقريب التهذيب),
+  // next to the default colouring by generation
+  const RELIAB = [
+    { id: 0, name: "ثقة", color: "#4f8fd6" },
+    { id: 1, name: "صدوق أو مختلف فيه", color: "#d9a84e" },
+    { id: 2, name: "ضعيف", color: "#d97a3a" },
+    { id: 3, name: "متهم أو كذاب", color: "#c9463d" },
+    { id: 4, name: "غير مذكور", color: "#8b857a" }
+  ];
+  let reliab = null;
+  getJSON("reliab.json").then(d => { reliab = d; if (state.colorBy === "reliab") draw(); }).catch(() => {});
+  function relColor(pid) {
+    const b = reliab ? reliab[String(pid)] : 4;
+    return (RELIAB.find(x => x.id === (b == null ? 4 : b)) || RELIAB[4]).color;
+  }
+  function colorOf(n) { return state.colorBy === "reliab" ? relColor(n.pid) : bandColor(n.band); }
 
   // the six books are marks on the rim, not data: even 60° apart, each with a short tick.
   function bookAngles() {
@@ -224,7 +241,7 @@ export async function drawRadialGraph(app, opts) {
       const dim = (state.cls && String(p[5] || 0) !== state.cls) ||
                   (state.book && !state.bookSet.has(n.pid));
       const a = dim ? 0.12 : (state.mode === "top" && d < maxDeg * 0.12 ? 0.25 : 0.95);
-      const key = n.band + "|" + a;
+      const key = colorOf(n) + "|" + a;
       let arr = groups.get(key);
       if (!arr) groups.set(key, arr = []);
       arr.push(x, y, r);
@@ -233,7 +250,7 @@ export async function drawRadialGraph(app, opts) {
     for (const [key, arr] of groups) {
       const bar = key.indexOf("|");
       ctx.globalAlpha = +key.slice(bar + 1);
-      ctx.fillStyle = bandColor(+key.slice(0, bar));
+      ctx.fillStyle = key.slice(0, bar);
       ctx.beginPath();
       for (let i = 0; i < arr.length; i += 3) {
         ctx.moveTo(arr[i] + arr[i + 2], arr[i + 1]);
@@ -395,7 +412,7 @@ export async function drawRadialGraph(app, opts) {
     const top = rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
     return top.map(([o, w]) => {
       const od = byId.get(o);
-      const col = od ? bandColor(od.band) : "#8b857a";
+      const col = od ? colorOf(od) : "#8b857a";
       return `<button class="np-link" data-go="${o}"><span class="np-dot" style="background:${col}"></span>
         <span class="np-lname">${nameOf(o)}</span><span class="np-w">${ar(w)} موضع</span></button>`;
     }).join("") + (rows.length > 8 ? `<div class="np-empty">و${ar(rows.length - 8)} غيرهم</div>` : "");
@@ -413,7 +430,7 @@ export async function drawRadialGraph(app, opts) {
     box.innerHTML = `
       <button class="np-x" aria-label="إغلاق">×</button>
       <a class="np-name" href="#/narrator/${pid}">${labelOf(p)}</a>
-      <div class="np-meta"><span class="np-dot" style="background:${band.color}"></span>${band.name}${p[1] ? " · ت " + ar(p[1]) + "هـ" : ""}</div>
+      <div class="np-meta"><span class="np-dot" style="background:${state.colorBy === "reliab" ? relColor(pid) : band.color}"></span>${band.name}${p[1] ? " · ت " + ar(p[1]) + "هـ" : ""}</div>
       <div class="np-nums"><span>${ar(pos)} موضعًا</span><span>${ar(ups)} شيخًا</span><span>${ar(downs)} تلميذًا</span></div>
       <div class="np-sec">شيوخه — روى عنهم</div>
       <div class="np-list">${listHTML(pid, "up")}</div>
@@ -537,12 +554,32 @@ export async function drawRadialGraph(app, opts) {
 
   // legend
   const lg = app.querySelector("#net-legend");
-  if (lg) {
-    lg.innerHTML = BANDS.map(b => `<button class="lrow" data-band="${b.id}">
-      <span class="swatch" style="background:${b.color}"></span>${b.name}</button>`).join("") +
-      `<div class="lrow"><span class="swatch" style="background:rgba(220,215,200,.5)"></span>الصلات (شيخ ← تلميذ)</div>
-       <div class="lrow"><span class="swatch" style="background:#f3e2b8"></span>الكتب الستة على الطرف</div>`;
+  function paintLegend() {
+    if (!lg) return;
+    if (state.colorBy === "reliab") {
+      const counts = {};
+      for (const n of nodes) { const b = reliab ? reliab[String(n.pid)] : 4; counts[b == null ? 4 : b] = (counts[b == null ? 4 : b] || 0) + 1; }
+      lg.innerHTML = RELIAB.map(r => `<div class="lrow"><span class="swatch" style="background:${r.color}"></span>${r.name}
+        <span class="small muted">(${ar(counts[r.id] || 0)})</span></div>`).join("") +
+        `<p class="small muted" style="margin:6px 0 0">التوثيق من ألفاظ تقريب التهذيب لابن حجر كما هي في البيانات، والموقع ناقل مش حاكم.</p>`;
+    } else {
+      lg.innerHTML = BANDS.map(b => `<button class="lrow" data-band="${b.id}">
+        <span class="swatch" style="background:${b.color}"></span>${b.name}</button>`).join("") +
+        `<div class="lrow"><span class="swatch" style="background:rgba(220,215,200,.5)"></span>الصلات (شيخ ← تلميذ)</div>
+         <div class="lrow"><span class="swatch" style="background:#f3e2b8"></span>الكتب الستة على الطرف</div>`;
+    }
+    app.querySelectorAll("[data-band]").forEach(el => el.onclick = () => {
+      const b = +el.dataset.band;
+      if (state.visible.has(b)) state.visible.delete(b); else { state.visible.add(b); state.lastBand = b; }
+      draw(); syncBands();
+    });
   }
+  paintLegend();
+  app.querySelectorAll("[data-colorby]").forEach(el => el.onclick = () => {
+    state.colorBy = el.dataset.colorby;
+    app.querySelectorAll("[data-colorby]").forEach(x => x.classList.toggle("on", x === el));
+    paintLegend(); draw();
+  });
   // rebind band toggles after legend render
   app.querySelectorAll("[data-band]").forEach(el => el.onclick = () => {
     const b = +el.dataset.band;
