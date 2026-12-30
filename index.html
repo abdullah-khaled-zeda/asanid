@@ -43,6 +43,7 @@ window.addEventListener('unhandledrejection',function(e){var m=document.getEleme
     <a href="#/salah">الصلاة</a>
     <a href="#/tasbih">السبحة</a>
     <a href="#/arkan">الأركان</a>
+    <a href="#/seerah">السيرة</a>
     <a href="#/adhkar">الأذكار</a>
     <a href="#/asma">الأسماء الحسنى</a>
     <a href="#/prayer">المواقيت</a>
@@ -50,6 +51,7 @@ window.addEventListener('unhandledrejection',function(e){var m=document.getEleme
     <a href="#/sources">المصادر</a>
   </nav>
   <div class="topbar-tools">
+    <button id="menu-btn" class="icon-btn menu-btn" title="كل الأقسام" aria-label="كل الأقسام" aria-expanded="false">☰</button>
     <button id="mode-btn" class="mode-btn" title="تبديل الوضع">
       <span class="mode-label">الوضع الجاهز</span>
     </button>
@@ -57,6 +59,56 @@ window.addEventListener('unhandledrejection',function(e){var m=document.getEleme
     <button id="legend-btn" class="icon-btn" title="دليل الألوان" aria-label="دليل الألوان">؟</button>
   </div>
 </header>
+
+<div class="menu-scrim" id="menu-scrim" hidden></div>
+<div class="menu-panel" id="menu-panel" hidden>
+  <div class="menu-head"><b>كل الأقسام</b><button id="menu-close" class="icon-btn" aria-label="إغلاق">×</button></div>
+  <div class="menu-cols">
+    <div class="menu-col">
+      <h4>القرآن والحديث</h4>
+      <a href="#/quran">المصحف والتفسير</a>
+      <a href="#/books">الكتب الستة</a>
+      <a href="#/chains">تصفح بالسند</a>
+      <a href="#/verify">تحقق من حديث</a>
+      <a href="#/search">البحث الشامل</a>
+    </div>
+    <div class="menu-col">
+      <h4>الرواة والأسانيد</h4>
+      <a href="#/narrators">الرواة</a>
+      <a href="#/network">شبكة الرواة</a>
+      <a href="#/ontology">بنية البيانات</a>
+    </div>
+    <div class="menu-col">
+      <h4>العبادات</h4>
+      <a href="#/wudu">الوضوء</a>
+      <a href="#/salah">الصلاة</a>
+      <a href="#/prayer">المواقيت والقبلة</a>
+      <a href="#/tasbih">السبحة</a>
+      <a href="#/adhkar">الأذكار</a>
+      <a href="#/adhkar-am-pm">أذكار الصباح والمساء</a>
+    </div>
+    <div class="menu-col">
+      <h4>المعرفة</h4>
+      <a href="#/arkan">أركان الإسلام</a>
+      <a href="#/asma">أسماء الله الحسنى</a>
+      <a href="#/seerah">السيرة النبوية</a>
+      <a href="#/learn">تعلّم مصطلح الحديث</a>
+      <a href="#/quiz">اختبار</a>
+    </div>
+    <div class="menu-col">
+      <h4>قريبًا</h4>
+      <span class="menu-soon">الضعيف والموضوع</span>
+      <span class="menu-soon">الفقه</span>
+      <span class="menu-soon">التقويم الهجري والمناسبات</span>
+    </div>
+    <div class="menu-col">
+      <h4>الموقع</h4>
+      <a href="#/sources">المصادر والمنهج</a>
+      <a href="#/roadmap">الخطة</a>
+      <a href="#/review">المراجعة</a>
+    </div>
+  </div>
+</div>
 <div class="ribbon" id="ribbon" hidden>نسخة مراجعة داخلية — مش منشورة للعامة</div>
 
 <main id="app" tabindex="-1"></main>

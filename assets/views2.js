@@ -48,7 +48,7 @@ export async function chainPage({ parts }) {
   }).join(" ");
   const men = c.i.filter(Boolean).map(pid => {
     const p = idx[pid] || ["؟"];
-    return `<a class="row" href="#/narrator/${pid}" style="display:block;padding:8px 0;border-bottom:1px solid #f0e9da">
+    return `<a class="row" href="#/narrator/${pid}" style="display:block;padding:8px 0;border-bottom:1px solid #22252f">
       <span class="narr n${p[5] || 0}">${esc(shortName(p[0]))}</span>
       <span class="small muted">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""} ${p[2] ? "، الطبقة " + ar(p[2]) : ""}</span></a>`;
   }).join("");
@@ -133,13 +133,13 @@ export async function narratorPage({ parts, app }) {
   teachers.sort((x, y) => y[1] - x[1]); students.sort((x, y) => y[1] - x[1]);
   const li = arr => arr.length === 0 ? `<p class="small muted" style="margin:0">مفيش صلات مسجَّلة للراوي ده في البيانات.</p>` : arr.slice(0, 25).map(([id, w]) => {
     const q = idx[id] || ["؟", null, null, 0, null, 0, "؟"];
-    return `<a href="#/narrator/${id}" style="display:block;padding:7px 0;border-bottom:1px solid #f0e9da">
+    return `<a href="#/narrator/${id}" style="display:block;padding:7px 0;border-bottom:1px solid #22252f">
       <span class="narr n${q[5] || 0}">${esc(q[6] || shortName(q[0]))}</span>
       <span class="small muted"> ${q[1] ? "ت " + ar(q[1]) : ""}، و${ar(w)} طريق</span></a>`;
   }).join("");
   const had = (p.h || []).map(([bi, ix]) => {
     const bk = meta().books[bi];
-    return `<a href="#/hadith/${bk.key}/${ix + 1}" style="display:block;padding:7px 0;border-bottom:1px solid #f0e9da">
+    return `<a href="#/hadith/${bk.key}/${ix + 1}" style="display:block;padding:7px 0;border-bottom:1px solid #22252f">
       <span class="numtag">${ar(bk.name.slice(0, 14))}</span> حديث ${ar(ix + 1)}</a>`;
   }).join("");
   setTimeout(() => {

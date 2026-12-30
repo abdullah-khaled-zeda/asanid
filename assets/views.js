@@ -76,55 +76,79 @@ export async function homePage() {
       <div class="bmeta"><span class="chip">${ar(b.count)} حديث</span><span class="chip">${ar(b.chains)} سند</span></div>
     </a>`).join("");
   const flags = S.flags.filter(f => f.status !== "closed").length;
+  const SECTS = [
+    { g: "العبادة", items: [
+      ["#/quran", "📖", "المصحف", "١١٤ سورة وتفسير الميسر"],
+      ["#/wudu", "💧", "الوضوء", "خطوات بالصور"],
+      ["#/salah", "🕌", "الصلاة", "خطوات بالصور"],
+      ["#/prayer", "🧭", "المواقيت والقبلة", "مواقيت اليوم"],
+      ["#/adhkar", "🤲", "الأذكار", "أذكار مأثورة"],
+      ["#/adhkar-am-pm", "🌅", "أذكار الصباح والمساء", "بعدّاد لكل ذكر"],
+      ["#/tasbih", "📿", "السبحة", "عدّاد تسبيح"],
+      ["#/arkan", "🕋", "أركان الإسلام", "الخمسة بأدلتها"],
+      ["#/asma", "✨", "أسماء الله الحسنى", "٩٩ اسمًا بمعانيها"]
+    ]},
+    { g: "الحديث والعلم", items: [
+      ["#/books", "📚", "الكتب الستة", `${ar(t.hadiths)} حديث`],
+      ["#/chains", "🔗", "الأسانيد", `${ar(t.chains)} سند`],
+      ["#/narrators", "👤", "الرواة", `${ar(t.narrators)} راويًا`],
+      ["#/network", "🕸", "شبكة الرواة", "شيخ وتلميذ"],
+      ["#/verify", "✅", "تحقق من حديث", "من نص الحديث"],
+      ["#/search", "🔍", "البحث الشامل", "في النصوص والأسانيد"],
+      ["#/seerah", "📜", "السيرة النبوية", "خط زمني بمصادره"],
+      ["#/learn", "🎓", "تعلّم", "مصطلح الحديث"],
+      ["#/sources", "📑", "المصادر والمنهج", "كل مصدر وترخيصه"]
+    ]},
+    { g: "قريبًا", items: [
+      [null, "⚖️", "الفقه", "قريبًا"],
+      [null, "🗓", "التقويم الهجري", "قريبًا"],
+      [null, "⚠️", "الضعيف والموضوع", "قريبًا"]
+    ]}
+  ];
+  const sectHTML = SECTS.map(sec => `
+    <div class="sect-head"><h3>${sec.g}</h3></div>
+    <div class="sect-grid">${sec.items.map(([href, ico, name, sub]) => href
+      ? `<a class="sect" href="${href}"><span class="sect-ico">${ico}</span><b>${name}</b><span class="sect-sub">${sub}</span></a>`
+      : `<span class="sect off"><span class="sect-ico">${ico}</span><b>${name}</b><span class="sect-sub">${sub}</span></span>`).join("")}</div>`).join("");
   return W(`
   <section class="hero">
-    <div class="hero-grid">
-      <div>
-        <div class="eyebrow">الكتب الستة، أسانيدها، رجالها</div>
-        <h1>كل حديث بسنده، وكل راوٍ بترجمته، وكل قول بصاحبه</h1>
-        <p class="lead">تصفح الكتب الستة بالسند مش بالحديث بس: تختار الكتاب، تشوف أسانيده، تدوس على سند تشوف كل أحاديثه ورجاله. وكل حكم وكل ترجمة معروضين بمصدرهم، واللي مش محسوم معروض إنه مش محسوم.</p>
-        <div class="searchbar">
-          <input id="home-q" type="search" placeholder="ابحث في نص الأحاديث… مثال: إنما الأعمال بالنيات">
-          <button class="btn primary" id="home-go">بحث</button>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
-          <a class="btn" href="#/verify">تحقق من حديث</a>
-          <a class="btn" href="#/network">شبكة الرواة</a>
-          <a class="btn" href="#/chains">تصفح بالسند</a>
-        </div>
+    <div class="hero-top">
+      <div class="eyebrow">القرآن، والكتب الستة بأسانيدها، ورجالها</div>
+      <h1>كل حديث بسنده، وكل راوٍ بترجمته، وكل قول بصاحبه</h1>
+      <p class="lead">تصفح الكتب الستة بالسند مش بالحديث بس: تختار الكتاب، تشوف أسانيده، تدوس على سند تشوف كل أحاديثه ورجاله. وكل حكم وكل ترجمة معروضين بمصدرهم، واللي مش محسوم معروض إنه مش محسوم.</p>
+      <div class="searchbar">
+        <input id="home-q" type="search" placeholder="ابحث في نص الأحاديث… مثال: إنما الأعمال بالنيات">
+        <button class="btn primary" id="home-go">بحث</button>
       </div>
-      <div class="card">
-        <h3 style="margin-bottom:10px">أرقام الموقع</h3>
-        <div class="kv">
-          <dt>الأحاديث</dt><dd>${ar(t.hadiths)}</dd>
-          <dt>الأسانيد</dt><dd>${ar(t.chains)}</dd>
-          <dt>حلقات الأسانيد</dt><dd>${ar(t.links)}</dd>
-          <dt>مربوطة براوٍ معيَّن</dt><dd>${ar(t.resolved)} <span class="small muted">(${ar(Math.round(t.resolved / t.links * 100))}٪)</span></dd>
-          <dt>غير محسومة</dt><dd>${ar(t.unresolved)}</dd>
-          <dt>الرواة</dt><dd>${ar(t.narrators)}</dd>
-          <dt>صلات الشيخ والتلميذ</dt><dd>${ar(t.edges)}</dd>
-        </div>
-        ${S.mode === "research" ? `<p class="small muted" style="margin-top:12px">وضع البحث شغّال: حاولت في ${ar(Object.keys(S.attempts).length)} حديث.</p>` : ""}
-        ${!CONFIG.PUBLIC && flags ? `<p class="small" style="margin-top:12px"><a href="#/review">${ar(flags)} وقفة مفتوحة في المراجعة</a></p>` : ""}
-      </div>
-    </div>
-    <div class="stat-row">
-      <div class="stat"><b>${ar(t.hadiths)}</b><span>حديث في الكتب الستة</span></div>
-      <div class="stat"><b>${ar(t.chains)}</b><span>سند مسرود</span></div>
-      <div class="stat"><b>${ar(t.narrators)}</b><span>راويًا في الشبكة</span></div>
-      <div class="stat"><b>${ar(t.edges)}</b><span>صلة شيخ وتلميذ</span></div>
     </div>
   </section>
 
-  <div class="section-head"><h2>الكتب الستة</h2><a class="small" href="#/books">كل التفاصيل</a></div>
-  <div class="book-grid">${cards}</div>
+  <div class="section-head"><h2>الأقسام</h2><span class="small muted">دوس على أي قسم يفتح</span></div>
+  ${sectHTML}
 
-  <div class="section-head"><h2>ابدأ من هنا</h2></div>
-  <div class="grid three">
-    <a class="card" href="#/chains"><h3>تصفح بالسند</h3><p class="small muted">اختار الكتاب، شوف أسانيده، ودوس على سند تشوف كل أحاديثه ورجاله — مناسب للحفظ.</p></a>
-    <a class="card" href="#/narrators"><h3>الرواة</h3><p class="small muted">ترجمة كل راوٍ من تقريب التهذيب: طبقتُه، سنة وفاته، وقول الناقد فيه، وكل صيغة ورد بيها.</p></a>
-    <a class="card" href="#/network"><h3>شبكة الرواة</h3><p class="small muted">جراف تفاعلي: مين شيخ مين ومين تلميذه، مبني على معرّفات الرواة مش على تشابه الأسماء.</p></a>
-  </div>`);
+  <div class="section-head"><h2>أرقام الموقع</h2></div>
+  <div class="card">
+    <div class="kv">
+      <dt>الأحاديث</dt><dd>${ar(t.hadiths)}</dd>
+      <dt>الأسانيد</dt><dd>${ar(t.chains)}</dd>
+      <dt>حلقات الأسانيد</dt><dd>${ar(t.links)}</dd>
+      <dt>مربوطة براوٍ معيَّن</dt><dd>${ar(t.resolved)} <span class="small muted">(${ar(Math.round(t.resolved / t.links * 100))}٪)</span></dd>
+      <dt>غير محسومة</dt><dd>${ar(t.unresolved)}</dd>
+      <dt>الرواة</dt><dd>${ar(t.narrators)}</dd>
+      <dt>صلات الشيخ والتلميذ</dt><dd>${ar(t.edges)}</dd>
+    </div>
+    ${S.mode === "research" ? `<p class="small muted" style="margin-top:12px">وضع البحث شغّال: حاولت في ${ar(Object.keys(S.attempts).length)} حديث.</p>` : ""}
+    ${!CONFIG.PUBLIC && flags ? `<p class="small" style="margin-top:12px"><a href="#/review">${ar(flags)} وقفة مفتوحة في المراجعة</a></p>` : ""}
+  </div>
+  <div class="stat-row">
+    <div class="stat"><b>${ar(t.hadiths)}</b><span>حديث في الكتب الستة</span></div>
+    <div class="stat"><b>${ar(t.chains)}</b><span>سند مسرود</span></div>
+    <div class="stat"><b>${ar(t.narrators)}</b><span>راويًا في الشبكة</span></div>
+    <div class="stat"><b>${ar(t.edges)}</b><span>صلة شيخ وتلميذ</span></div>
+  </div>
+
+  <div class="section-head"><h2>الكتب الستة</h2><a class="small" href="#/books">كل التفاصيل</a></div>
+  <div class="book-grid">${cards}</div>`);
 }
 
 /* ---------------- book page ---------------- */

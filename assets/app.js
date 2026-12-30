@@ -2,6 +2,7 @@
 import * as V from "./views.js";
 import * as Q from "./quran.js";
 import * as WP from "./worship.js";
+import * as SR from "./seerah.js";
 
 export const CONFIG = {
   PUBLIC: false,                 // false = review build: passphrase gate + noindex
@@ -176,7 +177,7 @@ const ROUTES = [
   [["prayer"], V.prayerPage], [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
   [["quran"], Q.quranPage], [["surah", ":n"], Q.surahPage],
   [["wudu"], WP.wuduPage], [["salah"], WP.salahPage], [["tasbih"], WP.tasbihPage], [["arkan"], WP.arkanPage], [["adhkar"], WP.adhkarPage], [["adhkar-am-pm"], WP.adhkarDailyPage], [["asma"], WP.asmaPage],
-  [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
+  [["seerah"], SR.seerahPage], [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
 ];
 
 export async function route() {
@@ -205,6 +206,23 @@ export async function route() {
   }
 }
 
+/* ---------------- menu drawer ---------------- */
+function wireMenu() {
+  const btn = $("#menu-btn"), panel = $("#menu-panel"), scrim = $("#menu-scrim");
+  if (!btn || !panel) return;
+  const open = () => { panel.hidden = false; scrim.hidden = false; btn.setAttribute("aria-expanded", "true"); document.body.classList.add("menu-open"); };
+  const close = () => { panel.hidden = true; scrim.hidden = true; btn.setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-open"); };
+  btn.addEventListener("click", e => { e.stopPropagation(); panel.hidden ? open() : close(); });
+  scrim.addEventListener("click", close);
+  const mc = $("#menu-close"); if (mc) mc.addEventListener("click", close);
+  panel.addEventListener("click", e => { if (e.target.closest("a")) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  document.addEventListener("click", e => {
+    if (panel.hidden) return;
+    if (!panel.contains(e.target) && !btn.contains(e.target)) close();
+  });
+}
+
 /* ---------------- boot ---------------- */
 async function boot() {
   S.meta = await getJSON("meta.json");
@@ -212,6 +230,7 @@ async function boot() {
   setMode(localStorage.getItem("asanid.mode") || "ready");
   setLevel(localStorage.getItem("asanid.level") || "simple");
   renderLegend();
+  wireMenu();
   $("#mode-btn").addEventListener("click", toggleMode);
   $("#level-btn").addEventListener("click", toggleLevel);
   $("#legend-btn").addEventListener("click", openLegend);

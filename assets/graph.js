@@ -7,7 +7,7 @@ export const BANDS = [
   { id: 2, name: "التابعون", color: "#4fae8c" },
   { id: 3, name: "أتباع التابعين", color: "#5f93d8" },
   { id: 4, name: "من بعدهم", color: "#a98bd8" },
-  { id: 5, name: "غير محددة الطبقة", color: "#8b857a" }
+  { id: 5, name: "غير محددة الطبقة", color: "#9ca3af" }
 ];
 const R_RATIO = { 1: 0.30, 2: 0.50, 3: 0.68, 4: 0.84, 5: 0.93 };
 const BOOKS = ["البخاري", "مسلم", "أبو داود", "الترمذي", "النسائي", "ابن ماجه"];
@@ -106,11 +106,11 @@ export async function drawRadialGraph(app, opts) {
   // colouring by what the critics said about the narrator (تقريب التهذيب),
   // next to the default colouring by generation
   const RELIAB = [
-    { id: 0, name: "ثقة", color: "#4f8fd6" },
-    { id: 1, name: "صدوق أو مختلف فيه", color: "#d9a84e" },
-    { id: 2, name: "ضعيف", color: "#d97a3a" },
-    { id: 3, name: "متهم أو كذاب", color: "#c9463d" },
-    { id: 4, name: "غير مذكور", color: "#8b857a" }
+    { id: 0, name: "ثقة", color: "#38bdf8" },
+    { id: 1, name: "صدوق أو مختلف فيه", color: "#fbbf24" },
+    { id: 2, name: "ضعيف", color: "#fb923c" },
+    { id: 3, name: "متهم أو كذاب", color: "#f87171" },
+    { id: 4, name: "غير مذكور", color: "#9ca3af" }
   ];
   let reliab = null;
   getJSON("reliab.json").then(d => { reliab = d; if (state.colorBy === "reliab") draw(); }).catch(() => {});
@@ -416,7 +416,7 @@ export async function drawRadialGraph(app, opts) {
     const top = rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 8);
     return top.map(([o, w]) => {
       const od = byId.get(o);
-      const col = od ? colorOf(od) : "#8b857a";
+      const col = od ? colorOf(od) : "#9ca3af";
       return `<button class="np-link" data-go="${o}"><span class="np-dot" style="background:${col}"></span>
         <span class="np-lname">${nameOf(o)}</span><span class="np-w">${ar(w)} موضع</span></button>`;
     }).join("") + (rows.length > 8 ? `<div class="np-empty">و${ar(rows.length - 8)} غيرهم</div>` : "");

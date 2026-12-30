@@ -122,7 +122,7 @@ function wirePrayer(app, P) {
     app.querySelector("#pr-qibla").textContent = q.toFixed(1) + "°";
     const cv = app.querySelector("#pr-compass"), g = cv.getContext("2d");
     g.clearRect(0, 0, 260, 260); g.translate(130, 130);
-    g.strokeStyle = "#d9cfb8"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 110, 0, 6.2832); g.stroke();
+    g.strokeStyle = "#3a3d47"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 110, 0, 6.2832); g.stroke();
     ["ش", "ق", "ج", "غ"].forEach((lab, i) => {
       const a = (i * 90 - 90) * Math.PI / 180;
       g.fillStyle = "#6d6559"; g.font = "14px 'Noto Naskh Arabic', sans-serif"; g.textAlign = "center";
@@ -230,6 +230,7 @@ export async function sourcesPage() {
         <dt>أسماء الله الحسنى</dt><dd>rn0x/Names_Of_Allah_Json — ترخيص MIT، بيانات سعيد القحطاني، منقولة حرفيًا</dd>
         <dt>توثيق الرواة</dt><dd>تقريب التهذيب لابن حجر — ألفاظ التوثيق كما هي في البيانات، والموقع ناقل</dd>
         <dt>الأسانيد</dt><dd>مقروءة من نص الحديث نفسه بفاصل isnady، ومخزَّنة كما وردت</dd>
+        <dt>السيرة النبوية</dt><dd>مقالات ويكيبيديا العربية — رخصة CC BY-SA 4.0، التواريخ والملخصات منقولة باختصار مع رابط كل مقال</dd>
         <dt>التراجم</dt><dd>تقريب التهذيب لابن حجر العسقلاني (ت ٨٥٢هـ)</dd>
         <dt>الأحكام</dt><dd>منقولة بأسماء أصحابها: الألباني، شعيب الأرنؤوط، زبير علي زئي، وغيرهم</dd>
         <dt>الطبعات وأرقام الصفحات</dt><dd>hadith-kg لـ emadjumaah — رخصة CC BY 4.0 (بتنسب هنا). منها: اسم الطبعة ودار النشر ورقم الصفحة</dd>
