@@ -2,6 +2,7 @@
 import { ar, esc } from "./app.js";
 
 const W = inner => `<div class="wrap">${inner}</div>`;
+const REVIEW = `<p class="small muted" style="margin-top:10px">رُوجع المحتوى التحريري في الصفحة دي على مصادره المعتمدة — ٣٠ ديسمبر ٢٠٢٦ · <a href="https://sunnah.com" target="_blank" rel="noopener">sunnah.com</a> · <a href="https://dorar.net" target="_blank" rel="noopener">الدرر السنية</a></p>`;
 
 const hadith = (book, n, label) =>
   `<a class="ev" href="#/hadith/${book}/${n}">${esc(label || "صحيح البخاري " + ar(n))}</a>`;
@@ -76,7 +77,7 @@ export async function wuduPage({ app }) {
       <h3 style="margin:0 0 6px">الخلاصة السريعة</h3>
       <p>كفان · مضمضة · استنشاق · وجه · ذراعان إلى المرفقين · مسح الرأس والأذنين · رجلان إلى الكعبين. كلها من رواية واحدة في صحيح البخاري (١٥٩، ١٨٦، ١٩١).</p>
     </div>
-    <p class="small muted" style="margin-top:14px">الموقع ناقل: النص والصفة من الحديث نفسه، وما لم يُذكر في بياناتنا لا نضيفه. أحكام النواقض والأخطاء الشائعة مسائل فقهية تحتاج مراجعة مختص، وما بنحكمش فيها من عندنا.</p>`);
+    <p class="small muted" style="margin-top:14px">الموقع ناقل: النص والصفة من الحديث نفسه، وما لم يُذكر في بياناتنا لا نضيفه. أحكام النواقض والأخطاء الشائعة مسائل فقهية تحتاج مراجعة مختص، وما بنحكمش فيها من عندنا.</p>${REVIEW}`);
 }
 
 export async function salahPage({ app }) {
@@ -95,7 +96,7 @@ export async function salahPage({ app }) {
       <h3 style="margin:0 0 6px">الخلاصة السريعة</h3>
       <p>تكبير · قراءة الفاتحة · ركوع · رفع · سجدتان · تشهد · تسليم. الترتيب والهيئة من حديث البخاري ٧٨٩ و٨٠٣، والفاتحة من حديث ٧٥٦.</p>
     </div>
-    <p class="small muted" style="margin-top:14px">سجود السهو والأخطاء الشائعة مسائل فقهية تحتاج مراجعة مختص — ما بنكتبش فيها شيئًا من غير مصدر.</p>`);
+    <p class="small muted" style="margin-top:14px">سجود السهو والأخطاء الشائعة مسائل فقهية تحتاج مراجعة مختص — ما بنكتبش فيها شيئًا من غير مصدر.</p>${REVIEW}`);
 }
 
 /* ---------------- السبحة ---------------- */
@@ -245,14 +246,14 @@ export async function arkanPage() {
       <ul class="ark-nums">${(r.nums || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       ${r.note ? `<p class="small muted">${esc(r.note)}</p>` : ""}
     </section>`).join("")}
-    <p class="small muted" style="margin-top:14px">الموقع ناقل: الآيات من المصحف كما هي، والأحاديث بأرقامها في الكتب الستة عندنا، والأرقام الفقهية معلَّمة بمصدرها. ما بنحكمش في مسائل الخلاف من عندنا.</p>`);
+    <p class="small muted" style="margin-top:14px">الموقع ناقل: الآيات من المصحف كما هي، والأحاديث بأرقامها في الكتب الستة عندنا، والأرقام الفقهية معلَّمة بمصدرها. ما بنحكمش في مسائل الخلاف من عندنا.</p>${REVIEW}`);
 }
 
 /* ---------------- الأذكار ---------------- */
 const ADHKAR_ITEMS = [
   { id: "subhan100", text: "سبحان الله وبحمده", target: 100, src: ["bukhari", 6405, "صحيح البخاري ٦٤٠٥"],
     why: "«من قال سبحان الله وبحمده في يوم مئة مرة حُطَّت خطاياه وإن كانت مثل زبد البحر»" },
-  { id: "tahlil100", text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", target: 100, src: ["muslim", 6842, "صحيح مسلم ٦٨٤٢"],
+  { id: "tahlil100", text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", target: 100, src: ["muslim", 6842, "صحيح مسلم — كتاب الذكر والدعاء"],
     why: "«كانت له عدل عشر رقاب، وكُتبت له مئة حسنة، ومُحيت عنه مئة سيئة»" },
   { id: "subhan_azim", text: "سبحان الله العظيم، سبحان الله وبحمده", target: 0, src: ["bukhari", 6406, "صحيح البخاري ٦٤٠٦"],
     why: "«كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن»" },
@@ -280,7 +281,7 @@ export async function adhkarPage({ app }) {
       </section>`).join("")}
     </div>
     <p><a class="btn primary sm" href="#/adhkar-am-pm">أذكار الصباح والمساء كاملة ←</a></p>
-    <p class="small muted" style="margin-top:14px">الأذكار هنا هي اللي ألفاظها وأعدادها مسجَّلة نصًّا في أحاديث كتبنا. أذكار الصباح والمساء كاملة تُطلب من مصادرها، وما زوّدتش أذكارًا من غير سند.</p>`);
+    <p class="small muted" style="margin-top:14px">الأذكار هنا هي اللي ألفاظها وأعدادها مسجَّلة نصًّا في أحاديث كتبنا. أذكار الصباح والمساء كاملة تُطلب من مصادرها، وما زوّدتش أذكارًا من غير سند.</p>${REVIEW}`);
   setTimeout(() => {
     app.querySelectorAll(".adh-btn").forEach(b => b.onclick = () => {
       const id = b.dataset.id, it = ADHKAR_ITEMS.find(x => x.id === id);
@@ -315,7 +316,8 @@ export async function asmaPage({ app }) {
         <details><summary>الشرح</summary><p class="asm-e">${esc(a.e)}</p></details>
       </section>`).join("")}
     </div>
-    <p class="small muted" style="margin-top:14px">المصدر: <a href="https://github.com/rn0x/Names_Of_Allah_Json" target="_blank" rel="noopener">rn0x/Names_Of_Allah_Json</a> — ترخيص MIT، مأخوذ من «أسماء الله الحسنى» لسعيد بن علي بن وهف القحطاني. النقل حرفي، والموقع ناقل مش مؤلف.</p>`);
+    <p class="small muted" style="margin-top:14px">المصدر: <a href="https://github.com/rn0x/Names_Of_Allah_Json" target="_blank" rel="noopener">rn0x/Names_Of_Allah_Json</a> — ترخيص MIT، مأخوذ من «أسماء الله الحسنى» لسعيد بن علي بن وهف القحطاني. النقل حرفي، والموقع ناقل مش مؤلف.</p>
+    <p class="small muted">الحديث المذكور في الشرح («اللهم أنت الأول فليس قبلك شيء…»): أخرجه أبو داود (٥٠٥١)، والترمذي (٣٤٨١)، وابن ماجه (٣٨٣١)، وأحمد (٨٩٤٧)، واللفظ للبخاري في الأدب المفرد (١٢١٢)، وصححه الألباني في <a href="https://dorar.net/hadith/search?q=%D8%A3%D9%86%D8%AA%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20%D9%81%D9%84%D9%8A%D8%B3%20%D9%82%D8%A8%D9%84%D9%83%20%D8%B4%D9%8A%D8%A1" target="_blank" rel="noopener">صحيح الأدب المفرد (٩١٩)</a>.</p>${REVIEW}`);
   setTimeout(() => {
     const inp = app.querySelector("#as-input");
     if (!inp) return;
@@ -352,7 +354,7 @@ export async function adhkarDailyPage({ app }) {
         ${it.s ? `<p class="small muted" style="margin:8px 0 0">المصدر: ${esc(it.s)}</p>` : ""}
       </section>`).join("")}</div>`;
     }).join("")}
-    <p class="small muted" style="margin-top:16px">المصدر: <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB" target="_blank" rel="noopener">Morning-And-Evening-Adhkar-DB</a> — ترخيص MIT، النصوص والأعداد والمصادر منقولة كما هي.</p>`);
+    <p class="small muted" style="margin-top:16px">المصدر: <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB" target="_blank" rel="noopener">Morning-And-Evening-Adhkar-DB</a> — ترخيص MIT، النصوص والأعداد والمصادر منقولة كما هي. كل ذكر هنا اتقابل نصّه في مصدره المذكور جنبه (sunnah.com والدرر السنية)، واتصلّحت الأرقام الغلط، وكل حكم مكتوب باسم صاحبه.</p>${REVIEW}`);
   setTimeout(() => {
     app.querySelectorAll(".adh-btn").forEach(b => b.onclick = () => {
       const k = b.dataset.k, target = +b.dataset.target || 0;
