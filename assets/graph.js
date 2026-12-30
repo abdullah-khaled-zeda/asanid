@@ -192,15 +192,11 @@ export async function drawRadialGraph(app, opts) {
       if (state.selected === n.pid || state.hover === n.pid) {
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 6.2832); ctx.stroke();
-        ctx.fillStyle = "#f7f3ea"; ctx.font = "12px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(p[6] || "", x, y - r - 6);
       }
     }
 
-    // narrator names, drawn on the graph itself
-    drawLabels(w, h);
-
-    // books on the rim
+    // books on the rim (drawn before the names so the names avoid them)
+    let bookBoxes = [];
     if (state.showBooks) {
       const rBase = R_RATIO[5] * R() * state.zoom;
       const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
@@ -215,11 +211,17 @@ export async function drawRadialGraph(app, opts) {
         ctx.lineTo(CX() + Math.cos(a) * (r2 - 10), CY() + Math.sin(a) * (r2 - 10)); ctx.stroke();
         ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif";
         ctx.fillText(name, x, y);
+        const bm = ctx.measureText(name);
+        const bw = bm.width, bh = 13 * 1.4;
+        bookBoxes.push({ x: x - bw / 2 - 4, y: y - bh / 2 - 3, w: bw + 8, h: bh + 6 });
         hits.push({ i, x, y });
       });
       ctx.textBaseline = "alphabetic";
       state.bookHits = hits;
     }
+
+    // narrator names, drawn on the graph itself
+    drawLabels(w, h, bookBoxes);
 
     if (false) canvas.setAttribute("data-dbg", `w=${w} h=${h} R=${R().toFixed(0)} cx=${CX().toFixed(0)} cy=${CY().toFixed(0)} z=${state.zoom} n=${nodes.length} vis=${[...state.visible].join(",")}`);
     const hint = app.querySelector("#net-hint");
@@ -233,45 +235,53 @@ export async function drawRadialGraph(app, opts) {
 
   // ----- names on the graph -----
   const widthCache = new Map();
-  function measure(txt, fs) {
-    const k = fs + "|" + txt;
+  function metrics(txt, font) {
+    const k = font + "|" + txt;
     let v = widthCache.get(k);
-    if (v === undefined) { ctx.font = `${fs}px "Noto Naskh Arabic", sans-serif`; v = ctx.measureText(txt).width; widthCache.set(k, v); }
+    if (v === undefined) {
+      ctx.font = font;
+      const m = ctx.measureText(txt);
+      const asc = m.actualBoundingBoxAscent || 13 * 0.95;
+      const desc = m.actualBoundingBoxDescent || 13 * 0.3;
+      v = { w: m.width, asc: asc * 1.18 + 1, desc: desc * 1.15 + 1 };
+      widthCache.set(k, v);
+    }
     return v;
   }
 
-  function drawLabels(w, h) {
+  function drawLabels(w, h, seed) {
     const fs = Math.max(9, Math.min(22, 10 * Math.pow(state.zoom, 0.7)));
-    ctx.font = `${fs}px "Noto Naskh Arabic", sans-serif`;
+    const font = fs + 'px "Noto Naskh Arabic", sans-serif';
+    ctx.font = font;
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    const budget = Math.round(70 + 150 * state.zoom);
-    const pad = 2;
-    const cell = 44;
+    const narrow = w < 520;
+    // how many names fit: few at rest, more as the reader zooms in
+    const budget = Math.round((narrow ? 42 : 80) * Math.pow(state.zoom, 0.85));
+    const pad = 3;
+    const cell = 40;
     const grid = new Map();
-    const key = (cx, cy) => cx + ":" + cy;
+    const span = (r, fn) => {
+      const x0 = Math.floor(r.x / cell), x1 = Math.floor((r.x + r.w) / cell);
+      const y0 = Math.floor(r.y / cell), y1 = Math.floor((r.y + r.h) / cell);
+      for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) fn(cx + ":" + cy);
+    };
+    const put = (r) => span(r, k => {
+      const a = grid.get(k); if (a) a.push(r); else grid.set(k, [r]);
+    });
     const fits = (r) => {
-      const x0 = Math.floor(r.x / cell), x1 = Math.floor((r.x + r.w) / cell);
-      const y0 = Math.floor(r.y / cell), y1 = Math.floor((r.y + r.h) / cell);
-      for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
-        const arr = grid.get(key(cx, cy));
-        if (arr) for (const o of arr) {
-          if (r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) return false;
-        }
-      }
-      return true;
+      let ok = true;
+      span(r, k => {
+        if (!ok) return;
+        const a = grid.get(k);
+        if (!a) return;
+        for (const o of a) if (r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) { ok = false; return; }
+      });
+      return ok;
     };
-    const put = (r) => {
-      const x0 = Math.floor(r.x / cell), x1 = Math.floor((r.x + r.w) / cell);
-      const y0 = Math.floor(r.y / cell), y1 = Math.floor((r.y + r.h) / cell);
-      for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
-        const k = key(cx, cy);
-        if (!grid.has(k)) grid.set(k, []);
-        grid.get(k).push(r);
-      }
-    };
+    for (const b of (seed || [])) put(b);
 
-    // priority: the narrator you picked, then the generation you just opened,
-    // then the busiest narrators
+    // priority: the narrator you picked, then the one under the cursor, then the
+    // generation you just opened, then the busiest narrators
     const openBand = state.lastBand || 5;
     const list = [];
     for (const n of nodes) {
@@ -281,28 +291,44 @@ export async function drawRadialGraph(app, opts) {
       const name = (p[6] || p[0] || "").trim();
       if (name.length < 2) continue;
       const [x, y] = pos(n);
-      if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
+      if (x < -60 || y < -60 || x > w + 60 || y > h + 60) continue;
       const pri = (n.pid === state.selected ? 1e9 : 0) + (n.pid === state.hover ? 1e8 : 0)
         + (n.band === openBand ? 5e6 : 0) + (deg.get(n.pid) || 0) * 1000 - n.band;
       list.push([pri, n, name, x, y]);
     }
     list.sort((a, b) => b[0] - a[0]);
+    const drawnBoxes = [];
     let drawn = 0;
     for (const [, n, name, x, y] of list) {
       if (drawn >= budget) break;
-      const tw = measure(name, fs);
-      if (tw < 12) continue;
-      const r = { x: x - tw / 2 - pad, y: y - fs - 8, w: tw + pad * 2, h: fs + 3 };
+      const mm = metrics(name, font);
+      if (mm.w < 14) continue;
+      const baseY = y - 9;
+      const r = { x: x - mm.w / 2 - pad, y: baseY - mm.asc - pad, w: mm.w + pad * 2, h: mm.asc + mm.desc + pad * 2 };
+      // keep the whole name inside the frame
+      if (r.x < 1 || r.y < 1 || r.x + r.w > w - 1 || r.y + r.h > h - 1) {
+        if (!(n.pid === state.selected || n.pid === state.hover)) continue;
+      }
       if (!fits(r)) continue;
-      put(r);
-      ctx.font = `${fs}px "Noto Naskh Arabic", sans-serif`;
-      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(8,17,14,.85)";
-      ctx.strokeText(name, x, y - 8);
+      put(r); drawnBoxes.push(r);
+      ctx.font = font;
+      ctx.lineWidth = Math.max(3, fs * 0.3); ctx.strokeStyle = "rgba(8,17,14,.92)";
+      ctx.strokeText(name, x, baseY);
       const hot = n.pid === state.selected || n.pid === state.hover;
-      ctx.fillStyle = hot ? "#ffffff" : (n.band === openBand ? "#f0e2c0" : "rgba(233,228,214,.82)");
-      ctx.fillText(name, x, y - 8);
+      ctx.fillStyle = hot ? "#ffffff" : (n.band === openBand ? "#f0e2c0" : "rgba(233,228,214,.85)");
+      ctx.fillText(name, x, baseY);
       drawn++;
     }
+    state.labelCount = drawn;
+    state.labelBoxes = drawnBoxes;
+  }
+
+  // the font may load after the first draw; measured widths taken before that are wrong
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      widthCache.clear();
+      if (app.querySelector("#graph")) draw();
+    });
   }
 
   // ----- interactions (mouse + touch) -----
@@ -458,6 +484,24 @@ export async function drawRadialGraph(app, opts) {
     });
   }
   function hidePick() { const b = app.querySelector("#net-pick"); if (b) b.hidden = true; }
+
+  // a wide screen puts the card in the side panel instead of over the graph
+  const pickEl = app.querySelector("#net-pick");
+  const panelEl = app.querySelector(".net-panel");
+  const wide = window.matchMedia("(min-width: 561px)");
+  function placePick() {
+    if (!pickEl || !panelEl || !frameEl) return;
+    if (wide.matches) {
+      if (pickEl.parentElement !== panelEl) {
+        const head = panelEl.querySelector("h3");
+        panelEl.insertBefore(pickEl, head || null);
+      }
+    } else if (pickEl.parentElement !== frameEl) {
+      frameEl.appendChild(pickEl);
+    }
+  }
+  placePick();
+  if (wide.addEventListener) wide.addEventListener("change", placePick);
 
   function setLastBand(b) { state.lastBand = b; }
 
