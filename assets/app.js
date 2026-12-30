@@ -178,6 +178,7 @@ const ROUTES = [
 export async function route() {
   const app = $("#app");
   const { parts, q } = parseHash();
+  document.body.classList.toggle("page-dark", (parts[0] || "") === "network");
   window.scrollTo(0, 0);
   document.querySelectorAll(".nav a").forEach(a => a.classList.remove("on"));
   const sec = parts[0] || "";

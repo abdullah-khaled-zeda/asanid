@@ -242,13 +242,13 @@ table.data th{color:var(--muted);font-weight:600;font-size:13.5px}
 .net-frame{position:relative;background:#0e1c17;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 #graph{display:block;width:100%;height:clamp(380px,64vh,640px);touch-action:none;cursor:grab;background:transparent;border:0;border-radius:0}
 #graph:active{cursor:grabbing}
-.net-zoom{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;gap:6px}
+.net-zoom{position:absolute;inset-inline-start:12px;bottom:44px;display:flex;gap:6px}
 .net-zoom button{
   background:rgba(247,243,234,.92);border:0;border-radius:9px;min-width:34px;height:34px;font-family:inherit;
   font-size:15px;cursor:pointer;color:#14261f;padding:0 10px
 }
 .net-zoom button:disabled{opacity:.45;cursor:default}
-.net-hint{position:absolute;inset-inline:12px;bottom:54px;color:rgba(247,243,234,.72);font-size:12.5px;text-align:center;pointer-events:none}
+.net-hint{position:static;padding:0 14px 10px;color:rgba(247,243,234,.72);font-size:12.5px;text-align:center;pointer-events:none}
 .net-panel{background:var(--paper2);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .net-panel h2{font-size:19px;margin:0 0 12px}
 .net-panel h3{font-size:15px;margin:18px 0 8px;color:var(--muted)}
@@ -281,6 +281,38 @@ table.data th{color:var(--muted);font-weight:600;font-size:13.5px}
   .ncard b{font-size:16px}
   .ncard-n{font-size:20px;text-align:left}
   .ncard-s{grid-column:1/-1;font-size:11.5px}
-  #graph{height:390px}
-  .net-hint{font-size:11.5px;bottom:50px}
+  #graph{height:400px}
+  .net-hint{font-size:11px;padding:6px 8px 10px}
+  .net-zoom{position:static;justify-content:center;padding:8px 8px 0}
+  .net-frame{padding-bottom:4px}
 }
+
+/* ---------- dark page theme (network) ---------- */
+body.page-dark{background:#08110e;color:#e9e4d6}
+body.page-dark .topbar{background:rgba(8,17,14,.94);border-bottom-color:#1c2b25}
+body.page-dark .brand-mark{color:#f3e2b8}
+body.page-dark .brand-sub,body.page-dark .muted{color:#9aa79e}
+body.page-dark .nav a{color:#cfd8cf}
+body.page-dark .nav a:hover{background:#16241f}
+body.page-dark .nav a.on{background:#d9a84e;color:#08110e}
+body.page-dark .mode-btn,body.page-dark .icon-btn{background:#132019;border-color:#22322b;color:#e9e4d6}
+body.page-dark .ribbon{background:#3a2f16;color:#f0d9a8;border-bottom-color:#4a3c1d}
+body.page-dark .crumbs,body.page-dark .crumbs a{color:#8d9a91}
+body.page-dark .ncard{background:#0f1d18;border-color:#1e2d26;box-shadow:none}
+body.page-dark .ncard b{color:#8fc3f0}
+body.page-dark .ncard-n{color:#f3e2b8}
+body.page-dark .ncard-t,body.page-dark .ncard-s{color:#8d9a91}
+body.page-dark .net-panel{background:#0f1d18;border-color:#1e2d26;box-shadow:none}
+body.page-dark .net-panel h2,body.page-dark .net-panel h3{color:#e9e4d6}
+body.page-dark .seg{background:#132019}
+body.page-dark .seg button{color:#a9b5ac}
+body.page-dark .seg button.on{background:#d9a84e;color:#08110e}
+body.page-dark .net-panel input,body.page-dark .net-panel select{background:#0b1712;border-color:#22322b;color:#e9e4d6}
+body.page-dark .net-results a{color:#dfe6dd;border-bottom-color:#1b2a23}
+body.page-dark .num{background:#132019}
+body.page-dark .num span,body.page-dark .num i{color:#8d9a91}
+body.page-dark .num b{color:#f3e2b8}
+body.page-dark .lrow{color:#dfe6dd}
+body.page-dark .site-foot{border-top-color:#1c2b25;color:#7f8c84}
+body.page-dark .site-foot a{color:#8d9a91}
+body.page-dark .flabel{color:#8d9a91}

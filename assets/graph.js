@@ -24,8 +24,8 @@ export async function drawRadialGraph(app, opts) {
   // nodes
   const nodes = [];
   for (const pid in layout) {
-    const [ang, band] = layout[pid];
-    nodes.push({ pid: +pid, ang, band });
+    const [ang, band, par] = layout[pid];
+    nodes.push({ pid: +pid, ang, band, par });
   }
   const byId = new Map(nodes.map(n => [n.pid, n]));
   const deg = new Map();
@@ -35,7 +35,7 @@ export async function drawRadialGraph(app, opts) {
   const maxDeg = Math.max(...deg.values());
 
   const state = {
-    visible: new Set([1, 2]),       // bands currently drawn
+    visible: new Set([1, 2, 3, 4, 5]),       // bands currently drawn
     zoom: 1, ox: 0, oy: 0,
     hover: null, selected: null,
     book: "", cls: "", mode: "narrators", query: "",
@@ -58,7 +58,7 @@ export async function drawRadialGraph(app, opts) {
     const r = canvas.getBoundingClientRect();
     return { w: Math.round(r.width) || 1, h: Math.round(r.height) || 1 };
   };
-  const R = () => Math.min(size().w, size().h) / 2 - 26;
+  const R = () => Math.min(size().w, size().h) / 2 - (size().w < 520 ? 34 : 22);
   const CX = () => size().w / 2 + state.ox, CY = () => size().h / 2 + state.oy;
 
   function pos(n) {
@@ -87,15 +87,31 @@ export async function drawRadialGraph(app, opts) {
       ctx.arc(CX(), CY(), R_RATIO[b.id] * R() * state.zoom, 0, 6.2832);
       ctx.stroke();
     }
+    // generation rings drawn as continuous arcs between neighbouring narrators
+    for (const b of BANDS) {
+      if (!state.visible.has(b.id)) continue;
+      const angs = nodes.filter(n => n.band === b.id).map(n => n.ang).sort((x, y) => x - y);
+      if (angs.length < 2) continue;
+      const rr = R_RATIO[b.id] * R() * state.zoom;
+      ctx.strokeStyle = b.color + "33"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < angs.length; i++) {
+        const a1 = angs[i], a2 = i + 1 < angs.length ? angs[i + 1] : angs[0] + 6.2832;
+        ctx.moveTo(CX() + Math.cos(a1) * rr, CY() + Math.sin(a1) * rr);
+        ctx.arc(CX(), CY(), rr, a1, a2);
+      }
+      ctx.stroke();
+    }
     // edges
     ctx.lineWidth = 0.5;
     ctx.strokeStyle = "rgba(220,215,200,.13)";
     ctx.beginPath();
-    for (const [a, b, wt] of net) {
-      const A = byId.get(a), B = byId.get(b);
-      if (!A || !B || !state.visible.has(A.band) || !state.visible.has(B.band)) continue;
-      if (state.mode === "top" && wt < 2) continue;
-      const [x1, y1] = pos(A), [x2, y2] = pos(B);
+    for (const n of nodes) {
+      if (!n.par || !state.visible.has(n.band)) continue;
+      const A = byId.get(n.pid), B = byId.get(n.par);
+      if (!A) continue;
+      const [x1, y1] = pos(A);
+      const [x2, y2] = B ? pos(B) : [CX(), CY()];
       ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
     }
     ctx.stroke();
@@ -133,17 +149,17 @@ export async function drawRadialGraph(app, opts) {
 
     // books on the rim
     if (state.showBooks) {
-      const rr = R_RATIO[5] * R() * state.zoom + 22;
-      ctx.font = "12px 'Noto Naskh Arabic', sans-serif";
+      const rBase = R_RATIO[5] * R() * state.zoom;
+      const rr = rBase + Math.max(16, R() * 0.07);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       BOOKS.forEach((name, i) => {
-        const a = -Math.PI / 2 + (6.2832 * i) / BOOKS.length;
+        const a = -Math.PI / 2 + (2 * Math.PI * i) / BOOKS.length;
         const x = CX() + Math.cos(a) * rr, y = CY() + Math.sin(a) * rr;
-        ctx.fillStyle = "rgba(247,243,234,.78)";
+        ctx.strokeStyle = "rgba(217,168,78,.45)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rBase + 2), CY() + Math.sin(a) * (rBase + 2));
+        ctx.lineTo(CX() + Math.cos(a) * (rr - 10), CY() + Math.sin(a) * (rr - 10)); ctx.stroke();
+        ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif";
         ctx.fillText(name, x, y);
-        ctx.strokeStyle = "rgba(217,168,78,.35)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rr - 16), CY() + Math.sin(a) * (rr - 16));
-        ctx.lineTo(CX() + Math.cos(a) * (rr - 6), CY() + Math.sin(a) * (rr - 6)); ctx.stroke();
       });
       ctx.textBaseline = "alphabetic";
     }
@@ -152,7 +168,9 @@ export async function drawRadialGraph(app, opts) {
     const hint = app.querySelector("#net-hint");
     if (hint) {
       const shown = nodes.filter(n => state.visible.has(n.band)).length;
-      hint.textContent = `${ar(shown)} راويًا ظاهرًا و${ar(net.length)} صلة في البيانات. قرّب بعجلة الفأرة، واسحب للتحريك، واضغط على أي راوٍ.`;
+      hint.textContent = w < 520
+        ? `${ar(shown)} راويًا · ${ar(net.length)} صلة في البيانات`
+        : `${ar(shown)} راويًا ظاهرًا و${ar(net.length)} صلة في البيانات. قرّب بعجلة الفأرة، واسحب للتحريك، واضغط على أي راوٍ.`;
     }
   }
 
