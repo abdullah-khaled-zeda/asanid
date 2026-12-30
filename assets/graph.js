@@ -9,6 +9,7 @@ export const BANDS = [
   { id: 4, name: "من بعدهم", color: "#a98bd8" },
   { id: 5, name: "غير محددة الطبقة", color: "#9ca3af" }
 ];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const R_RATIO = { 1: 0.30, 2: 0.50, 3: 0.68, 4: 0.84, 5: 0.93 };
 const BOOKS = ["البخاري", "مسلم", "أبو داود", "الترمذي", "النسائي", "ابن ماجه"];
 const BOOK_IDS = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah"];
@@ -92,13 +93,22 @@ export async function drawRadialGraph(app, opts) {
   const R = () => GEO.R;
   const CX = () => GEO.w / 2 + state.ox, CY = () => GEO.h / 2 + state.oy;
 
-  const ringScale = () => 1 + (state.zoom - 1) * 0.14;
+  // Zoom spreads the dots, it does not blow up the picture: the rim stays the rim,
+  // and inner rings are pushed outward so dots that sat on top of each other separate.
+  const RMAX = () => R_RATIO[5];
+  // Map-style zoom: the picture scales with the zoom, panning moves it, and the dot
+  // itself keeps the same size on screen so a crowded ring opens up instead of
+  // turning into huge empty circles.
+  const ringScale = () => state.zoom;
+  const ringR = id => R_RATIO[id] * R() * state.zoom;
+  function dataXY(n) {
+    const jitter = n.j ? (((n.j % 3) - 1) * 3.2) : 0;
+    const r = R_RATIO[n.band] * R() + jitter;
+    return [Math.cos(n.ang) * r, Math.sin(n.ang) * r];
+  }
   function pos(n) {
-    // a small radial offset per narrator keeps dots that share an angle apart
-    const jitter = n.j ? (((n.j % 3) - 1) * 3.2 * state.zoom) : 0;
-    const r = R_RATIO[n.band] * R() * ringScale() + jitter;
-    const a = n.ang;
-    return [CX() + Math.cos(a) * r, CY() + Math.sin(a) * r];
+    const [dx, dy] = dataXY(n);
+    return [CX() + dx * state.zoom, CY() + dy * state.zoom];
   }
 
   function bandColor(b) { return (BANDS.find(x => x.id === b) || BANDS[4]).color; }
@@ -135,14 +145,15 @@ export async function drawRadialGraph(app, opts) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    canvas.style.touchAction = state.zoom >= 2 ? "none" : "pan-y";
+    canvas.style.touchAction = "none";
     // rings
     ctx.strokeStyle = "rgba(217,168,78,.10)";
     ctx.lineWidth = 1;
     for (const b of BANDS) {
       if (!state.visible.has(b.id)) continue;
+      if (ringR(b.id) > Math.max(w, h) * 2.2) continue;
       ctx.beginPath();
-      ctx.arc(CX(), CY(), R_RATIO[b.id] * R() * ringScale(), 0, 6.2832);
+      ctx.arc(CX(), CY(), ringR(b.id), 0, 6.2832);
       ctx.stroke();
     }
     // generation rings drawn as continuous arcs between neighbouring narrators
@@ -150,7 +161,7 @@ export async function drawRadialGraph(app, opts) {
       if (!state.visible.has(b.id)) continue;
       const angs = bandAngles[b.id] || [];
       if (angs.length < 2) continue;
-      const rr = R_RATIO[b.id] * R() * ringScale();
+      const rr = ringR(b.id);
       ctx.strokeStyle = b.color + "33"; ctx.lineWidth = 3;
       ctx.beginPath();
       for (let i = 0; i < angs.length; i++) {
@@ -207,8 +218,8 @@ export async function drawRadialGraph(app, opts) {
 
     // books on the rim (drawn before the names so the names avoid them)
     let bookBoxes = [];
-    if (state.showBooks) {
-      const rBase = R_RATIO[5] * R() * ringScale();
+    if (state.showBooks && state.zoom <= 3) {
+      const rBase = ringR(5);
       const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       const hits = [];
@@ -240,8 +251,8 @@ export async function drawRadialGraph(app, opts) {
       const [x, y] = pos(n);
       if (x < -16 || y < -16 || x > w + 16 || y > h + 16) continue;
       const d = deg.get(n.pid) || 0;
-      const grow = Math.min(1.7, Math.pow(state.zoom, 0.22));
-      const r = (2 + Math.sqrt(d / maxDeg) * 6) * grow;
+      const grow = 1 / Math.pow(state.zoom, 1);   // 4-5px on screen at every zoom
+      const r = 2.4 + Math.sqrt(d / maxDeg) * 2.2;   // 2.4px .. 4.6px, fixed
       const dim = (state.cls && String(p[5] || 0) !== state.cls) ||
                   (state.book && !state.bookSet.has(n.pid));
       const a = dim ? 0.12 : (state.mode === "top" && d < maxDeg * 0.12 ? 0.25 : 0.95);
@@ -293,6 +304,42 @@ export async function drawRadialGraph(app, opts) {
     return s.replace(/\s+(بن|ابن|بنت|ابنة)$/, "").trim();
   }
 
+  // one draw per frame, so a continuous pinch stays smooth on a phone
+  let rafPending = false, zoomAnim = 0;
+  function requestDraw() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => { rafPending = false; draw(); });
+  }
+  const clampZoom = z => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+  // keep the point under the finger (or the middle of the screen) where it is
+  function zoomAt(z2, ax, ay) {
+    const z1 = state.zoom, next = clampZoom(z2);
+    if (next === z1) return;
+    const w = GEO.w, h = GEO.h;
+    const px = ax == null ? w / 2 : ax, py = ay == null ? h / 2 : ay;
+    const k = next / z1;
+    state.ox = px - w / 2 - (px - w / 2 - state.ox) * k;
+    state.oy = py - h / 2 - (py - h / 2 - state.oy) * k;
+    state.zoom = next;
+  }
+  function animateZoom(target) {
+    const from = state.zoom, to = clampZoom(target), t0 = performance.now(), dur = 200;
+    const ox0 = state.ox, oy0 = state.oy, w = GEO.w, h = GEO.h;
+    cancelAnimationFrame(zoomAnim);
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);          // ease-out: no jump, no snap at the limit
+      const z = from + (to - from) * e, q = z / from;
+      state.ox = ox0 * q;                        // buttons zoom around the middle of the screen
+      state.oy = oy0 * q;
+      state.zoom = z;
+      draw();
+      if (k < 1) zoomAnim = requestAnimationFrame(step);
+    };
+    zoomAnim = requestAnimationFrame(step);
+  }
+
   // ----- interactions (mouse + touch) -----
   const ptrs = new Map();
   let startPt = null, dragging = false, pinch = null, last = null;
@@ -306,7 +353,8 @@ export async function drawRadialGraph(app, opts) {
     ptrs.set(e.pointerId, local(e));
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
-      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom: state.zoom };
+      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom: state.zoom,
+                mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, ox: state.ox, oy: state.oy };
       dragging = false; startPt = null;
       return;
     }
@@ -318,7 +366,17 @@ export async function drawRadialGraph(app, opts) {
     if (pinch && ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch.d > 10) { state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.zoom * d / pinch.d)); draw(); }
+      if (pinch.d > 12) {
+        const z = clampZoom(pinch.zoom * (d / pinch.d));
+        // a couple of pixels of finger wobble must not move the zoom
+        if (Math.abs(z - state.zoom) > state.zoom * 0.008) {
+          const q = z / pinch.zoom, w = GEO.w, h = GEO.h;
+          state.ox = pinch.mx - w / 2 - (pinch.mx - w / 2 - pinch.ox) * q;
+          state.oy = pinch.my - h / 2 - (pinch.my - h / 2 - pinch.oy) * q;
+          state.zoom = z;
+          requestDraw();
+        }
+      }
       return;
     }
     if (startPt) {
@@ -361,8 +419,10 @@ export async function drawRadialGraph(app, opts) {
 
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
-    state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
-    draw();
+    const step = Math.min(0.25, Math.abs(e.deltaY) / 480 + 0.03);
+    const [mx, my] = local(e);
+    zoomAt(state.zoom * (e.deltaY < 0 ? 1 + step : 1 - step), mx, my);
+    requestDraw();
   }, { passive: false });
 
   // the compatibility click that follows a tap must not land on the card that just opened
@@ -375,7 +435,7 @@ export async function drawRadialGraph(app, opts) {
   // a finger rarely lands exactly on a dot: take the nearest one within reach
   const TAP_R = () => (GEO.w < 520 ? 24 : 18);
   // the reader wanted to get much closer than before
-  const MAX_ZOOM = 3, MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 20, MIN_ZOOM = 0.5;
 
   function nearestNode(mx, my, radius) {
     let best = null, bd = radius;
@@ -389,13 +449,64 @@ export async function drawRadialGraph(app, opts) {
   }
 
   let tapGuard = 0;
+
+  // every dot must be reachable: a finger gets every narrator inside the touch
+  // radius, and when several are there it asks which one instead of guessing.
   function tap(mx, my) {
     tapGuard = performance.now();
+    hideTapList();
     const hitBook = (state.bookHits || []).find(b => Math.hypot(b.x - mx, b.y - my) < 30);
     if (hitBook) { applyBook(BOOK_IDS[hitBook.i]); return; }
-    const n = nearestNode(mx, my, TAP_R());
-    if (!n) return;               // empty space: nothing opens
-    state.selected = n.pid; draw(); showPick(n.pid);
+    const R0 = TAP_R(), near = [];
+    for (const n of nodes) {
+      if (!state.visible.has(n.band)) continue;
+      const [x, y] = pos(n);
+      const d = Math.hypot(x - mx, y - my);
+      if (d <= R0) near.push([d, n]);
+    }
+    if (!near.length) return;     // empty space: nothing opens
+    near.sort((a, b) => a[0] - b[0]);
+    const top = near.slice(0, 30);
+    if (top.length === 1) { state.selected = top[0][1].pid; draw(); showPick(top[0][1].pid); return; }
+    showTapList(top.map(x => x[1].pid), mx, my, near.length);
+  }
+
+  function hideTapList() {
+    const old = app.querySelector(".tap-list");
+    if (old) old.remove();
+  }
+
+  function showTapList(pids, mx, my, total) {
+    const frame = app.querySelector(".net-frame");
+    if (!frame) return;
+    const box = document.createElement("div");
+    box.className = "tap-list";
+    box.innerHTML = `<div class="tl-head">${ar(total || pids.length)} رواة في دايرة اللمس — اختار واحد</div>` +
+      pids.map(pid => {
+        const nd = byId.get(pid);
+        const col = nd ? colorOf(nd) : "#9ca3af";
+        const nm = nameOf(pid) || "بلا اسم في البيانات";
+        return `<button class="tl-item" data-pick="${pid}"><span class="np-dot" style="background:${col}"></span>${esc(nm)}</button>`;
+      }).join("");
+    const left = Math.max(8, Math.min(mx - 90, (GEO.w || frame.clientWidth) - 190));
+    const top = Math.max(8, Math.min(my + 8, (GEO.h || frame.clientHeight) - 200));
+    box.style.left = left + "px";
+    box.style.top = top + "px";
+    frame.appendChild(box);
+    box.querySelectorAll("[data-pick]").forEach(b => b.onclick = ev2 => {
+      ev2.stopPropagation();
+      const pid = b.dataset.pick;
+      hideTapList();
+      state.selected = pid; draw(); showPick(pid);
+    });
+    setTimeout(() => {
+      const off = e => {
+        if (box.contains(e.target)) return;
+        hideTapList();
+        document.removeEventListener("pointerdown", off, true);
+      };
+      document.addEventListener("pointerdown", off, true);
+    }, 0);
   }
 
   // the card that opens when a narrator is tapped
@@ -405,9 +516,9 @@ export async function drawRadialGraph(app, opts) {
     const nd = byId.get(pid);
     if (!nd) return;
     if (!state.visible.has(nd.band)) { state.visible.add(nd.band); syncBands(); }
-    const r = R_RATIO[nd.band] * R() * state.zoom;
-    state.ox = -Math.cos(nd.ang) * r;
-    state.oy = -Math.sin(nd.ang) * r;
+    const [dx, dy] = dataXY(nd);
+    state.ox = -dx * state.zoom;
+    state.oy = -dy * state.zoom;
   }
 
   function listHTML(pid, dir) {
@@ -480,8 +591,8 @@ export async function drawRadialGraph(app, opts) {
   }
 
   // ----- controls -----
-  app.querySelector("#zoom-in").onclick = () => { state.zoom = Math.min(MAX_ZOOM, state.zoom * 1.25); draw(); };
-  app.querySelector("#zoom-out").onclick = () => { state.zoom = Math.max(MIN_ZOOM, state.zoom / 1.25); draw(); };
+  app.querySelector("#zoom-in").onclick = () => animateZoom(state.zoom * 1.6);
+  app.querySelector("#zoom-out").onclick = () => animateZoom(state.zoom / 1.6);
   app.querySelector("#zoom-all").onclick = () => {
     state.visible = new Set([1, 2, 3, 4, 5]); state.zoom = 1; state.ox = 0; state.oy = 0; draw(); syncBands();
   };
@@ -591,6 +702,8 @@ export async function drawRadialGraph(app, opts) {
     draw(); syncBands();
   });
   syncBands();
+  window.__net = { draw, pos, nodes, state, ringR, labelOf, idx, zoomAt, dataXY,
+    setZoom: z => { state.zoom = clampZoom(z); draw(); } };
   requestAnimationFrame(() => { resize(); draw(); });
   setTimeout(() => { resize(); draw(); }, 120);
   return () => window.removeEventListener("resize", onResize);
