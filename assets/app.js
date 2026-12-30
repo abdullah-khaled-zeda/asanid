@@ -3,6 +3,7 @@ import * as V from "./views.js";
 import * as Q from "./quran.js";
 import * as WP from "./worship.js";
 import * as SR from "./seerah.js";
+import * as HZ from "./hijri.js";
 
 export const CONFIG = {
   PUBLIC: false,                 // false = review build: passphrase gate + noindex
@@ -177,7 +178,7 @@ const ROUTES = [
   [["prayer"], V.prayerPage], [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
   [["quran"], Q.quranPage], [["surah", ":n"], Q.surahPage],
   [["wudu"], WP.wuduPage], [["salah"], WP.salahPage], [["tasbih"], WP.tasbihPage], [["arkan"], WP.arkanPage], [["adhkar"], WP.adhkarPage], [["adhkar-am-pm"], WP.adhkarDailyPage], [["asma"], WP.asmaPage],
-  [["seerah"], SR.seerahPage], [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
+  [["seerah"], SR.seerahPage], [["hijri"], HZ.hijriPage], [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
 ];
 
 export async function route() {
@@ -196,6 +197,7 @@ export async function route() {
     const html = await m[1]({ parts, q, app });
     if (typeof html === "string") app.innerHTML = html;
     V.afterRender && V.afterRender({ parts, q, app });
+    if (main === "hijri") HZ.wireHijri(app);
     if (main === "quran" || main === "surah") {
       Q.wireQuranSearch(app);
       if (!parts[1]) { const box = document.querySelector("#qs-input"); if (box) box.focus({ preventScroll: true }); }
