@@ -216,9 +216,29 @@ export async function drawRadialGraph(app, opts) {
     ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("النبي ﷺ", cx, cy - 14);
 
+    // generation names on their own ring, while the rings are still on screen
+    if (state.zoom <= 2.2) {
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.font = "12px 'Noto Naskh Arabic', sans-serif";
+      // each name sits on its own ring at a different angle, so the names never stack
+      BANDS.forEach((b, i) => {
+        if (!state.visible.has(b.id)) return;
+        const rr = ringR(b.id);
+        if (rr > Math.max(w, h) * 0.95) return;
+        const a = -Math.PI * 0.72 - i * 0.34;
+        const x = CX() + Math.cos(a) * rr, y = CY() + Math.sin(a) * rr;
+        if (x < 30 || x > w - 30 || y < 12 || y > h - 12) return;
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,10,12,.9)";
+        ctx.strokeText(b.name, x, y);
+        ctx.fillStyle = "rgba(227,199,123,.9)";
+        ctx.fillText(b.name, x, y);
+      });
+      ctx.textBaseline = "alphabetic";
+    }
+
     // books on the rim (drawn before the names so the names avoid them)
     let bookBoxes = [];
-    if (state.showBooks && state.zoom <= 3) {
+    if (state.showBooks && state.zoom <= 1.6) {
       const rBase = ringR(5);
       const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -467,13 +487,35 @@ export async function drawRadialGraph(app, opts) {
     if (!near.length) return;     // empty space: nothing opens
     near.sort((a, b) => a[0] - b[0]);
     const top = near.slice(0, 30);
-    if (top.length === 1) { state.selected = top[0][1].pid; draw(); showPick(top[0][1].pid); return; }
+    // one dot: just its name. Several: pick which name, then its name. The name is the
+    // only thing that opens a page — tapping a dot never moves you off the network.
+    if (top.length === 1) { state.selected = top[0][1].pid; draw(); showNameTag(top[0][1].pid, mx, my); return; }
     showTapList(top.map(x => x[1].pid), mx, my, near.length);
   }
 
   function hideTapList() {
     const old = app.querySelector(".tap-list");
     if (old) old.remove();
+    const tag = app.querySelector(".name-tag");
+    if (tag) tag.remove();
+  }
+
+  // a small name bubble next to the dot; the name itself is the link to the narrator page
+  function showNameTag(pid, mx, my) {
+    const frame = app.querySelector(".net-frame");
+    if (!frame) return;
+    const old = app.querySelector(".name-tag");
+    if (old) old.remove();
+    const nd = byId.get(pid);
+    const [x, y] = nd ? pos(nd) : [mx, my];
+    const tag = document.createElement("a");
+    tag.className = "name-tag";
+    tag.href = `#/narrator/${pid}`;
+    tag.innerHTML = `<span class="np-dot" style="background:${nd ? colorOf(nd) : "#9ca3af"}"></span>${esc(nameOf(pid) || "بلا اسم في البيانات")}<span class="nt-go">الصفحة ›</span>`;
+    const w = GEO.w || frame.clientWidth, h = GEO.h || frame.clientHeight;
+    tag.style.left = Math.max(6, Math.min(x + 10, w - 170)) + "px";
+    tag.style.top = Math.max(6, Math.min(y - 34, h - 46)) + "px";
+    frame.appendChild(tag);
   }
 
   function showTapList(pids, mx, my, total) {
@@ -496,8 +538,10 @@ export async function drawRadialGraph(app, opts) {
     box.querySelectorAll("[data-pick]").forEach(b => b.onclick = ev2 => {
       ev2.stopPropagation();
       const pid = b.dataset.pick;
+      const nd = byId.get(pid);
       hideTapList();
-      state.selected = pid; draw(); showPick(pid);
+      state.selected = pid; draw();
+      showNameTag(pid, nd ? pos(nd)[0] : mx, nd ? pos(nd)[1] : my);
     });
     setTimeout(() => {
       const off = e => {

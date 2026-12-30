@@ -15,10 +15,15 @@ export async function networkPage() {
       <h1>شبكة رواة الكتب الستة</h1>
       <p class="muted">كل راوٍ قاعد جنب شيخه وتلاميذه: النبي ﷺ في المركز، وكل جيل دايرة أوسع. الزوايا محسوبة من الأسانيد نفسها، مش عشوائية.</p>
     </div>
+    <p class="net-total" id="net-total">${ar(meta().totals.narrators)} راويًا · ${ar(meta().totals.edges)} صلة شيخ وتلميذ · ${ar(meta().books.length)} كتب · ٥ طبقات — كلهم على دايرة واحدة حوالين المركز.</p>
     <div class="net-cards" id="net-cards"></div>
     <div class="net-layout">
-      <aside class="net-panel">
+      <aside class="net-panel" id="net-panel">
         <h2>شبكة رواة الكتب الستة</h2>
+        <div class="seg seg-sm" id="net-level">
+          <button data-level="simple">بسيط</button>
+          <button data-level="pro">متقدم</button>
+        </div>
         <div class="seg" role="tablist">
           <button data-mode="narrators" class="on">الرواة</button>
           <button data-mode="chains">الطرق</button>
@@ -401,7 +406,22 @@ export async function reviewPage({ app }) {
 }
 
 /* ---------------- after render wiring ---------------- */
+function wireNetLevel(app) {
+  const panel = app.querySelector("#net-panel"), seg = app.querySelector("#net-level");
+  if (!panel || !seg) return;
+  const apply = lv => {
+    panel.classList.toggle("simple", lv !== "pro");
+    seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.level === lv));
+  };
+  apply(localStorage.getItem("asanid.netlevel") || "simple");
+  seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+    localStorage.setItem("asanid.netlevel", b.dataset.level);
+    apply(b.dataset.level);
+  });
+}
+
 export async function afterRender({ parts, q, app }) {
+  if (parts[0] === "network") wireNetLevel(app);
   const main = parts[0] || "";
   if (main === "" || main === "books") {
     const go = app.querySelector("#home-go");
