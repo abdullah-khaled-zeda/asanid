@@ -36,7 +36,7 @@ const TX_LABEL = {
 };
 export const tx = t => (t && TX_LABEL[t]) ? `<span class="tx">${TX_LABEL[t]}</span>` : "";
 
-export function chainHTML(ch, idx, i) {
+export function chainHTML(ch, idx, i, same) {
   const links = (ch.l || []).map((l, j) => {
     const name = narrSpan(idx, l[1], l[0], l[3]);
     const before = j === 0 ? tx(l[4]) : tx(l[4]);
@@ -44,10 +44,11 @@ export function chainHTML(ch, idx, i) {
   }).join(" ");
   const prob = ch.p ? `<span class="badge warn">${esc(ch.p)}</span>` : "";
   const unres = (ch.l || []).filter(l => !l[1]).length;
+  const sameLink = "";
   return `<div class="chain">
     <div class="chain-head">
       <span class="cn">السند <b>${ar(i + 1)}</b> — عدد رجاله <b>${ar((ch.l || []).length)}</b> ${(ch.l || []).length === 1 ? "راوٍ" : "رجال"}${unres ? `، منهم <b>${ar(unres)}</b> غير محسوم` : ""}</span>
-      <span>${prob} <button class="btn ghost small rawtoggle" data-i="${i}">النص كما في الأصل</button></span>
+      <span>${prob} ${sameLink} <button class="btn ghost small rawtoggle" data-i="${i}">النص كما في الأصل</button></span>
     </div>
     <div class="chain-flow">${links}</div>
     <div class="rawtext" data-raw="${i}" hidden>${esc(ch.r || "")}</div>
@@ -211,6 +212,8 @@ export async function hadithPage({ parts, app }) {
   const idx = await personIndex();
   S.curBook = key;
   const { book, item, chains, ix } = rec;
+  let sameK = null;
+  try { const sc = await getJSON(`books/${key}/samechain.json`); sameK = sc[String(num)] || null; } catch (_) {}
   const ak = `${key}:${num}`;
   const attempted = S.attempts[ak];
   const research = S.mode === "research";
@@ -263,7 +266,10 @@ export async function hadithPage({ parts, app }) {
       <button data-tab="src">المصدر</button>
     </div>
     <div id="tab-isnad">
-      ${chains.length ? chains.map((c, i) => chainHTML(c, idx, i)).join("") : `<div class="note">مفيش سند مسرود للحديث ده في المصدر: النص مذكور بدون سلسلة رجال.</div>`}
+      ${sameK ? `<div class="card" style="margin:0 0 14px"><b>أحاديث بنفس السند في ${esc(book.name)}</b>
+        <p class="small muted" style="margin:6px 0 8px">السند ده جه في أحاديث تانية في نفس الكتاب — أسهل للحفظ والمقارنة.</p>
+        <a class="btn primary sm" href="#/chain/${key}/${encodeURIComponent(sameK)}">افتح كل الأحاديث بنفس السند ←</a></div>` : ""}
+      ${chains.length ? chains.map((c, i) => chainHTML(c, idx, i, null)).join("") : `<div class="note">مفيش سند مسرود للحديث ده في المصدر: النص مذكور بدون سلسلة رجال.</div>`}
       ${chains.length ? `<p class="small muted">الأسماء الملونة في النص والسند بتتبع قول الناقد المسجَّل في ترجمة الراوي. <button class="btn ghost sm" id="open-legend">دليل الألوان</button></p>` : ""}
     </div>
     <div id="tab-hukm" hidden>${locked}</div>
