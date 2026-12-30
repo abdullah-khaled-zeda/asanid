@@ -289,9 +289,35 @@ export async function reviewPage({ app }) {
     }
     const ex = app.querySelector("#rv-export");
     if (ex) ex.addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(S.flags, null, 1)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "review-flags.json"; a.click();
+      const d = new Date();
+      const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const blob = new Blob([JSON.stringify({ site: "asanid", exported: d.toISOString(), reviewer: localStorage.getItem("asanid.reviewer") || "", flags: S.flags }, null, 1)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `asanid-review-flags-${stamp}.json`; a.click();
+      toast("اتصدّر الملف — ابعته للمراجعة");
     });
+    const impBtn = app.querySelector("#rv-import-btn"), impFile = app.querySelector("#rv-import");
+    if (impBtn && impFile) {
+      impBtn.addEventListener("click", () => impFile.click());
+      impFile.addEventListener("change", async () => {
+        const f = impFile.files && impFile.files[0];
+        if (!f) return;
+        try {
+          const data = JSON.parse(await f.text());
+          const incoming = Array.isArray(data) ? data : (data.flags || []);
+          let added = 0, merged = 0;
+          for (const f2 of incoming) {
+            if (!f2 || !f2.id) continue;
+            const cur = S.flags.find(x => x.id === f2.id);
+            if (!cur) { S.flags.push(f2); added++; }
+            else if (cur.status !== "closed" && f2.status === "closed") { Object.assign(cur, f2); merged++; }
+          }
+          localStorage.setItem("asanid.flags", JSON.stringify(S.flags));
+          toast(`اتضافت ${added} وقفة${merged ? ` واتقفلت ${merged}` : ""}`);
+          window.dispatchEvent(new HashChangeEvent("hashchange"));
+        } catch (e) { toast("الملف مش مقروء"); }
+      });
+    }
     app.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.close;
       const reason = prompt("سبب الإغلاق (تصحيح أو إزالة):");
@@ -311,9 +337,14 @@ export async function reviewPage({ app }) {
       <input id="rv-name" type="text" placeholder="اسمك" style="max-width:320px">
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
         <button class="btn" id="rv-export">تصدير الوقفات (JSON)</button>
+        <button class="btn ghost" id="rv-import-btn">استورد وقفات</button>
+        <input type="file" id="rv-import" accept="application/json,.json" hidden>
         <span class="chip">${ar(flags.length)} مفتوحة</span><span class="chip g">${ar(all.length - flags.length)} مقفولة</span>
       </div>
-      <p class="small muted" style="margin-top:10px">الوقفات بتتخزن في المتصفح ده وتتصدّر ملفًا يُرفع مع الموقع؛ كل وقفة مربوطة بمعرّف الحديث أو الراوي، فبتفضل ظاهرة بعد أي تعديل في الصفحة.</p>
+      <div class="note" style="margin-top:12px">
+        <b>الوقفات محفوظة في المتصفح ده بس.</b> لما تخلص، اضغط «تصدير الوقفات» وابعت الملف. ولو راجعت من جهاز تاني، صدّر من هناك واستورد الملف هنا — الاستيراد بيدمج بالمعرّف من غير تكرار.
+      </div>
+      <p class="small muted" style="margin-top:10px">كل وقفة مربوطة بمعرّف الحديث أو الراوي، فبتفضل ظاهرة بعد أي تعديل في الصفحة.</p>
     </div>
     <div class="section-head"><h2>الوقفات المفتوحة</h2></div>
     ${flags.length ? `<ul class="flaglist">${flags.map(f => `<li>
