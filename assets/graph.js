@@ -216,31 +216,11 @@ export async function drawRadialGraph(app, opts) {
     ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("النبي ﷺ", cx, cy - 14);
 
-    // generation names on their own ring, while the rings are still on screen
-    if (state.zoom <= 2.2) {
-      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.font = "12px 'Noto Naskh Arabic', sans-serif";
-      // each name sits on its own ring at a different angle, so the names never stack
-      BANDS.forEach((b, i) => {
-        if (!state.visible.has(b.id)) return;
-        const rr = ringR(b.id);
-        if (rr > Math.max(w, h) * 0.95) return;
-        const a = -Math.PI * 0.72 - i * 0.34;
-        const x = CX() + Math.cos(a) * rr, y = CY() + Math.sin(a) * rr;
-        if (x < 30 || x > w - 30 || y < 12 || y > h - 12) return;
-        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,10,12,.9)";
-        ctx.strokeText(b.name, x, y);
-        ctx.fillStyle = "rgba(227,199,123,.9)";
-        ctx.fillText(b.name, x, y);
-      });
-      ctx.textBaseline = "alphabetic";
-    }
-
     // books on the rim (drawn before the names so the names avoid them)
     let bookBoxes = [];
     if (state.showBooks && state.zoom <= 1.6) {
       const rBase = ringR(5);
-      const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
+      const rr = rBase + (w < 520 ? Math.max(22, R() * 0.10) : Math.max(26, R() * 0.11));
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       const hits = [];
       bookAngles().forEach((bA, i) => {
@@ -299,6 +279,42 @@ export async function drawRadialGraph(app, opts) {
       ctx.beginPath(); ctx.arc(hot[0], hot[1], hotR + 3, 0, 6.2832); ctx.stroke();
     }
 
+
+    // generation names: all at 12 o'clock, each on its own ring, pushed apart so they
+    // can never touch, with a dark plate so dots do not show through the text
+    if (state.zoom <= 2.2) {
+      const SHORT = { 1: "الصحابة", 2: "التابعون", 3: "أتباع التابعين", 4: "من بعدهم", 5: "غير محددة" };
+      const items = [];
+      BANDS.forEach(b => {
+        if (!state.visible.has(b.id)) return;
+        const rr = ringR(b.id);
+        if (rr > Math.max(w, h) * 0.95) return;
+        items.push({ b, rr });
+      });
+      items.sort((a, b) => a.rr - b.rr);   // innermost first, then step outward
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = "11.5px 'Noto Naskh Arabic', sans-serif";
+      // a fixed column down the left edge: outermost ring's name first, 19px apart, so
+      // the names never touch each other and never run off the canvas
+      items.sort((a, b) => a.rr - b.rr);          // innermost first, stacking upward
+      ctx.textAlign = "left";
+      let y = h - 14;
+      for (const it of items) {
+        const label = SHORT[it.b.id] || it.b.name;
+        const tw = ctx.measureText(label).width;
+        const bx = 10, by = y - 9, bw = tw + 14, bh = 18, r = 9;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, r);
+        else { ctx.moveTo(bx + r, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, r); ctx.arcTo(bx + bw, by + bh, bx, by + bh, r); ctx.arcTo(bx, by + bh, bx, by, r); ctx.arcTo(bx, by, bx + bw, by, r); }
+        ctx.fillStyle = "rgba(10,12,18,.9)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(212,175,55,.35)"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = "rgba(227,199,123,.95)";
+        ctx.fillText(label, bx + 7, y);
+        y -= 19;
+      }
+      ctx.textBaseline = "alphabetic";
+    }
 
     if (false) canvas.setAttribute("data-dbg", `w=${w} h=${h} R=${R().toFixed(0)} cx=${CX().toFixed(0)} cy=${CY().toFixed(0)} z=${state.zoom} n=${nodes.length} vis=${[...state.visible].join(",")}`);
     const hint = app.querySelector("#net-hint");
