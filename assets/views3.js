@@ -17,16 +17,6 @@ export async function networkPage() {
     </div>
     <div class="net-cards" id="net-cards"></div>
     <div class="net-layout">
-      <div class="net-frame">
-        <canvas id="graph"></canvas>
-        <div class="net-zoom">
-          <button id="zoom-in" title="تكبير">+</button>
-          <button id="zoom-out" title="تصغير">−</button>
-          <button id="zoom-all" title="اعرض الكل">الكل</button>
-          <button id="net-next" title="افتح الجيل التالي">افتح جيل</button>
-        </div>
-        <div class="net-hint" id="net-hint"></div>
-      </div>
       <aside class="net-panel">
         <h2>شبكة رواة الكتب الستة</h2>
         <div class="seg" role="tablist">
@@ -54,6 +44,16 @@ export async function networkPage() {
         <h3>دليل الألوان</h3>
         <div class="legend-mini" id="net-legend"></div>
       </aside>
+      <div class="net-frame">
+        <canvas id="graph"></canvas>
+        <div class="net-zoom">
+          <button id="zoom-in" title="تكبير">+</button>
+          <button id="zoom-out" title="تصغير">−</button>
+          <button id="zoom-all" title="اعرض الكل">الكل</button>
+          <button id="net-next" title="افتح الجيل التالي">افتح جيل</button>
+        </div>
+        <div class="net-hint" id="net-hint"></div>
+      </div>
     </div>
     <p class="small muted" style="margin-top:14px">المركز «النبي ﷺ» عقدة رمزية للترتيب، وليس راويًا في البيانات. الطبقات من تقريب التهذيب لابن حجر، و${ar(stats.unknownTabaqa)} راويًا بلا طبقة مسجَّلة معروضين في دايرة رمادية.</p>`);
 }

@@ -11,12 +11,14 @@ export const BANDS = [
 ];
 const R_RATIO = { 1: 0.30, 2: 0.50, 3: 0.68, 4: 0.84, 5: 0.93 };
 const BOOKS = ["البخاري", "مسلم", "أبو داود", "الترمذي", "النسائي", "ابن ماجه"];
+const BOOK_IDS = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah"];
 
 export async function drawRadialGraph(app, opts) {
   const canvas = app.querySelector("#graph");
   if (!canvas) return;
-  const [net, idx, layout, stats] = await Promise.all([
-    getJSON("network.json"), personIndex(), getJSON("net_layout.json"), getJSON("netstats.json")
+  const [net, idx, layout, stats, narrByBook] = await Promise.all([
+    getJSON("network.json"), personIndex(), getJSON("net_layout.json"), getJSON("netstats.json"),
+    getJSON("narrators_by_book.json").catch(() => ({}))
   ]);
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -58,7 +60,7 @@ export async function drawRadialGraph(app, opts) {
     const r = canvas.getBoundingClientRect();
     return { w: Math.round(r.width) || 1, h: Math.round(r.height) || 1 };
   };
-  const R = () => Math.min(size().w, size().h) / 2 - (size().w < 520 ? 34 : 22);
+  const R = () => Math.min(size().w, size().h) / 2 - (size().w < 520 ? 44 : 22);
   const CX = () => size().w / 2 + state.ox, CY = () => size().h / 2 + state.oy;
 
   function pos(n) {
@@ -68,6 +70,30 @@ export async function drawRadialGraph(app, opts) {
   }
 
   function bandColor(b) { return (BANDS.find(x => x.id === b) || BANDS[4]).color; }
+
+  // each book label sits at the mean angle of that book's own narrators;
+  // the six books share most narrators, so the angles bunch and labels are
+  // staggered outward instead of being pushed away from the data.
+  function bookAngles() {
+    const raw = BOOK_IDS.map(bid => {
+      let sx = 0, sy = 0, n = 0;
+      for (const pid of (narrByBook[bid] || [])) {
+        const nd = byId.get(+pid);
+        if (!nd) continue;
+        sx += Math.cos(nd.ang); sy += Math.sin(nd.ang); n++;
+      }
+      return n ? Math.atan2(sy / n, sx / n) : null;
+    });
+    raw.forEach((a, i) => { if (a === null) raw[i] = -Math.PI / 2 + (2 * Math.PI * i) / BOOKS.length; });
+    const order = raw.map((a, i) => [a, i]).sort((p, q) => p[0] - q[0]);
+    const out = new Array(raw.length);
+    let run = 0;
+    for (let k = 0; k < order.length; k++) {
+      if (k > 0 && order[k][0] - order[k - 1][0] < 0.30) run++; else run = 0;
+      out[order[k][1]] = { a: order[k][0], dr: (run % 3) * 30 };
+    }
+    return out;
+  }
 
   function draw() {
     const rect = canvas.getBoundingClientRect();
@@ -102,12 +128,21 @@ export async function drawRadialGraph(app, opts) {
       }
       ctx.stroke();
     }
-    // edges
-    ctx.lineWidth = 0.5;
-    ctx.strokeStyle = "rgba(220,215,200,.13)";
+    // edges: faint by default, lit only around the hovered or selected narrator
+    const focus = state.selected || state.hover;
+    const near = new Set();
+    if (focus) {
+      near.add(focus);
+      for (const n of nodes) {
+        if (n.pid === focus && n.par) near.add(n.par);
+        if (n.par === focus) near.add(n.pid);
+      }
+    }
+    ctx.lineWidth = 0.35;
+    ctx.strokeStyle = "rgba(220,215,200,.055)";
     ctx.beginPath();
     for (const n of nodes) {
-      if (!n.par || !state.visible.has(n.band)) continue;
+      if (!n.par || !state.visible.has(n.band) || near.has(n.pid)) continue;
       const A = byId.get(n.pid), B = byId.get(n.par);
       if (!A) continue;
       const [x1, y1] = pos(A);
@@ -115,6 +150,19 @@ export async function drawRadialGraph(app, opts) {
       ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
     }
     ctx.stroke();
+    if (focus) {
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(240,222,178,.55)";
+      ctx.beginPath();
+      for (const n of nodes) {
+        if (!n.par || !state.visible.has(n.band) || !near.has(n.pid)) continue;
+        const A = byId.get(n.pid), B = byId.get(n.par);
+        if (!A) continue;
+        const [x1, y1] = pos(A);
+        const [x2, y2] = B ? pos(B) : [CX(), CY()];
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+    }
 
     // centre: the Prophet ﷺ
     const cx = CX(), cy = CY();
@@ -150,14 +198,15 @@ export async function drawRadialGraph(app, opts) {
     // books on the rim
     if (state.showBooks) {
       const rBase = R_RATIO[5] * R() * state.zoom;
-      const rr = rBase + Math.max(16, R() * 0.07);
+      const rr = rBase + (w < 520 ? Math.max(10, R() * 0.04) : Math.max(16, R() * 0.07));
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      BOOKS.forEach((name, i) => {
-        const a = -Math.PI / 2 + (2 * Math.PI * i) / BOOKS.length;
-        const x = CX() + Math.cos(a) * rr, y = CY() + Math.sin(a) * rr;
+      bookAngles().forEach((bA, i) => {
+        const name = BOOKS[i], a = bA.a;
+        const r2 = rr + bA.dr * (w < 520 ? 0.72 : 1);
+        const x = CX() + Math.cos(a) * r2, y = CY() + Math.sin(a) * r2;
         ctx.strokeStyle = "rgba(217,168,78,.45)"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rBase + 2), CY() + Math.sin(a) * (rBase + 2));
-        ctx.lineTo(CX() + Math.cos(a) * (rr - 10), CY() + Math.sin(a) * (rr - 10)); ctx.stroke();
+        ctx.lineTo(CX() + Math.cos(a) * (r2 - 10), CY() + Math.sin(a) * (r2 - 10)); ctx.stroke();
         ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif";
         ctx.fillText(name, x, y);
       });
