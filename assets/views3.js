@@ -2,24 +2,60 @@
 import { S, getJSON, meta, bookByKey, hadithRecord, personIndex, ar, esc, shortName, toast, addFlag, openFlags } from "./app.js";
 import { narrSpan, notFound } from "./views.js";
 import { searchDocs, docLoc, loadIndex } from "./views2.js";
-import { drawGraph } from "./graph.js";
+import { drawRadialGraph } from "./graph.js";
 
 const W = inner => `<div class="wrap">${inner}</div>`;
 
 /* ---------------- network ---------------- */
 export async function networkPage() {
+  const stats = await getJSON("netstats.json");
   return W(`
-    <div class="crumbs"><a href="#/">الرئيسية</a> / الشبكة</div>
-    <h1>شبكة الرواة</h1>
-    <p class="lead">كل خط صلة شيخ وتلميذ مأخوذة من سند مسرود: الراوي اللي بعده في السند تلميذه. الصلات مبنية على معرّفات الرواة، والاسم غير المحسوم ما بيعملش صلة.</p>
-    <div class="graph-bar">
-      <input id="g-q" type="search" placeholder="ابحث عن راوٍ لتركّز عليه…">
-      <button class="btn" id="g-focus">تركيز</button>
-      <label class="small muted"><input type="checkbox" id="g-labels" checked> الأسماء</label>
-      <span class="small muted" id="g-info"></span>
+    <div class="crumbs"><a href="#/">الرئيسية</a> / شبكة الرواة</div>
+    <div class="net-head">
+      <h1>شبكة رواة الكتب الستة</h1>
+      <p class="muted">كل راوٍ قاعد جنب شيخه وتلاميذه: النبي ﷺ في المركز، وكل جيل دايرة أوسع. الزوايا محسوبة من الأسانيد نفسها، مش عشوائية.</p>
     </div>
-    <canvas id="graph"></canvas>
-    <p class="small muted" style="margin-top:10px">اضغط أي نقطة تفتح ترجمة الراوي. حجم النقطة بعدد صلاته، ولونها من قول الناقد فيه.</p>`);
+    <div class="net-cards" id="net-cards"></div>
+    <div class="net-layout">
+      <div class="net-frame">
+        <canvas id="graph"></canvas>
+        <div class="net-zoom">
+          <button id="zoom-in" title="تكبير">+</button>
+          <button id="zoom-out" title="تصغير">−</button>
+          <button id="zoom-all" title="اعرض الكل">الكل</button>
+          <button id="net-next" title="افتح الجيل التالي">افتح جيل</button>
+        </div>
+        <div class="net-hint" id="net-hint"></div>
+      </div>
+      <aside class="net-panel">
+        <h2>شبكة رواة الكتب الستة</h2>
+        <div class="seg" role="tablist">
+          <button data-mode="narrators" class="on">الرواة</button>
+          <button data-mode="chains">الطرق</button>
+          <button data-mode="top">الأكثر رواية</button>
+        </div>
+        <label class="flabel">ابحث عن راوٍ</label>
+        <input id="net-search" type="search" placeholder="مثال: الزهري">
+        <div id="net-results" class="net-results"></div>
+        <div class="frow">
+          <select id="net-cls">
+            <option value="">كل الدرجات</option>
+            <option value="1">ثقة</option><option value="2">صدوق</option><option value="3">مقبول</option>
+            <option value="4">ضعيف</option><option value="5">متروك أو متهم</option>
+            <option value="6">مختلف فيه</option><option value="0">بلا ترجمة</option>
+          </select>
+          <select id="net-book">
+            <option value="">كل الكتب</option>
+            ${meta().books.map(b => `<option value="${b.key}">${esc(b.name)}</option>`).join("")}
+          </select>
+        </div>
+        <h3>أرقام من الشبكة</h3>
+        <div class="nums" id="net-numbers"></div>
+        <h3>دليل الألوان</h3>
+        <div class="legend-mini" id="net-legend"></div>
+      </aside>
+    </div>
+    <p class="small muted" style="margin-top:14px">المركز «النبي ﷺ» عقدة رمزية للترتيب، وليس راويًا في البيانات. الطبقات من تقريب التهذيب لابن حجر، و${ar(stats.unknownTabaqa)} راويًا بلا طبقة مسجَّلة معروضين في دايرة رمادية.</p>`);
 }
 
 /* ---------------- prayer & qibla ---------------- */
@@ -450,7 +486,7 @@ export async function afterRender({ parts, q, app }) {
     };
     app.querySelector("#v-go").addEventListener("click", run);
   }
-  if (main === "network") { drawGraph(app, parts, q); }
+  if (main === "network") { drawRadialGraph(app, { parts, q }); }
   if (main === "quiz") { nextQuestion(app); app.querySelector("#q-next").addEventListener("click", () => nextQuestion(app)); }
 }
 

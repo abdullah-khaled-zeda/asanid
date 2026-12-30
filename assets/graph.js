@@ -1,170 +1,296 @@
-// أسانيد — the narrator network: an ego graph around one narrator, with a full-graph option.
-import { getJSON, personIndex, shortName, ar } from "./app.js";
+// أسانيد — the narrator network drawn as concentric generations around the Prophet ﷺ.
+// Angles come from the data (a narrator sits beside his teacher), computed once in net_layout.json.
+import { getJSON, personIndex, ar } from "./app.js";
 
-const COLORS = ["#8b857a", "#17724a", "#1f6f8b", "#9a6b12", "#b45a09", "#a32020", "#6b4b8a"];
+export const BANDS = [
+  { id: 1, name: "الصحابة", color: "#d9a84e" },
+  { id: 2, name: "التابعون", color: "#4fae8c" },
+  { id: 3, name: "أتباع التابعين", color: "#5f93d8" },
+  { id: 4, name: "من بعدهم", color: "#a98bd8" },
+  { id: 5, name: "غير محددة الطبقة", color: "#8b857a" }
+];
+const R_RATIO = { 1: 0.30, 2: 0.50, 3: 0.68, 4: 0.84, 5: 0.93 };
+const BOOKS = ["البخاري", "مسلم", "أبو داود", "الترمذي", "النسائي", "ابن ماجه"];
 
-export async function drawGraph(app, parts, q) {
+export async function drawRadialGraph(app, opts) {
   const canvas = app.querySelector("#graph");
   if (!canvas) return;
-  const [net, idx] = await Promise.all([getJSON("network.json"), personIndex()]);
+  const [net, idx, layout, stats] = await Promise.all([
+    getJSON("network.json"), personIndex(), getJSON("net_layout.json"), getJSON("netstats.json")
+  ]);
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  const adj = new Map();
+  // nodes
+  const nodes = [];
+  for (const pid in layout) {
+    const [ang, band] = layout[pid];
+    nodes.push({ pid: +pid, ang, band });
+  }
+  const byId = new Map(nodes.map(n => [n.pid, n]));
   const deg = new Map();
   for (const [a, b, w] of net) {
-    if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []);
-    adj.get(a).push([b, w]); adj.get(b).push([a, w]);
     deg.set(a, (deg.get(a) || 0) + w); deg.set(b, (deg.get(b) || 0) + w);
   }
-  const top = [...deg.entries()].sort((x, y) => y[1] - x[1]).slice(0, 24);
+  const maxDeg = Math.max(...deg.values());
 
-  // seed selector
-  const bar = app.querySelector(".graph-bar");
-  bar.innerHTML = `
-    <select id="g-seed" style="max-width:320px">
-      ${top.map(([id, d]) => `<option value="${id}">${idx[id] ? (idx[id][6] || "") : id} — ${ar(d)} صلة</option>`).join("")}
-    </select>
-    <input id="g-q" type="search" placeholder="أو ابحث باسم راوٍ…">
-    <label class="small muted"><input type="checkbox" id="g-full"> الجراف الكامل</label>
-    <span class="small muted" id="g-info"></span>`;
+  const state = {
+    visible: new Set([1, 2]),       // bands currently drawn
+    zoom: 1, ox: 0, oy: 0,
+    hover: null, selected: null,
+    book: "", cls: "", mode: "narrators", query: "",
+    showBooks: true
+  };
 
-  let seed = +(q.get("n") || top[0][0]);
-  let full = false;
-  let nodes = [], edges = [], alpha = 1, running = false, frame = 0;
-
-  function build() {
-    const cap = 140;
-    if (full) {
-      nodes = [...adj.keys()].map(id => ({ id }));
-      edges = net.map(([a, b, w]) => [a, b, w]);
-    } else {
-      const seen = new Map([[seed, 0]]);
-      let frontier = [seed];
-      for (let depth = 1; depth <= 2 && seen.size < cap; depth++) {
-        const next = [];
-        for (const id of frontier) {
-          for (const [nb] of adj.get(id) || []) {
-            if (!seen.has(nb) && seen.size < cap) { seen.set(nb, depth); next.push(nb); }
-          }
-        }
-        frontier = next;
-      }
-      nodes = [...seen.keys()].map(id => ({ id, d: seen.get(id) }));
-      const idset = new Set(seen.keys());
-      edges = net.filter(([a, b]) => idset.has(a) && idset.has(b));
-    }
-    nodes.forEach(n => n.depth = n.depth || 0);
-    const N = nodes.length;
-    nodes.forEach((n, i) => {
-      const a = i * 2.399963, r = Math.sqrt(i) * 14;
-      n.x = canvas.clientWidth / 2 + Math.cos(a) * r;
-      n.y = canvas.clientHeight / 2 + Math.sin(a) * r;
-      n.vx = 0; n.vy = 0;
-    });
-    byId = new Map(nodes.map(n => [n.id, n]));
-    maxD = Math.max(1, ...nodes.map(n => deg.get(n.id) || 1));
-    app.querySelector("#g-info").textContent = full
-      ? `${ar(nodes.length)} راويًا و${ar(edges.length)} صلة (الجراف الكامل)`
-      : `${ar(nodes.length)} راويًا حول ${idx[seed] ? (idx[seed][6] || "") : seed}، و${ar(edges.length)} صلة`;
-  }
-
-  let byId = new Map(), maxD = 1;
   const W = () => canvas.clientWidth, H = () => canvas.clientHeight;
   function resize() {
-    canvas.width = W() * dpr; canvas.height = H() * dpr;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return false;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
   }
-  resize();
-  window.addEventListener("resize", () => { resize(); build(); start(); });
+  const onResize = () => { if (resize()) draw(); };
+  window.addEventListener("resize", onResize);
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(canvas);
 
-  function step() {
-    const cxx = W() / 2, cyy = H() / 2;
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i];
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j];
-        let dx = b.x - a.x, dy = b.y - a.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > 30000 || d2 === 0) continue;
-        const f = 700 / Math.max(d2, 80);
-        a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
-      }
-    }
-    for (const [a, b, w] of edges) {
-      const A = byId.get(a), B = byId.get(b);
-      if (!A || !B) continue;
-      const dx = B.x - A.x, dy = B.y - A.y;
-      const d = Math.hypot(dx, dy) || 1;
-      const f = (d - 90) * 0.006;
-      A.vx += dx / d * f; A.vy += dy / d * f;
-      B.vx -= dx / d * f; B.vy -= dy / d * f;
-    }
-    for (const n of nodes) {
-      n.vx += (cxx - n.x) * 0.004; n.vy += (cyy - n.y) * 0.004;
-      n.vx *= 0.85; n.vy *= 0.85;
-      n.x += n.vx * alpha; n.y += n.vy * alpha;
-    }
-    alpha = Math.max(alpha * 0.99, 0.15);
+  const size = () => {
+    const r = canvas.getBoundingClientRect();
+    return { w: Math.round(r.width) || 1, h: Math.round(r.height) || 1 };
+  };
+  const R = () => Math.min(size().w, size().h) / 2 - 26;
+  const CX = () => size().w / 2 + state.ox, CY = () => size().h / 2 + state.oy;
+
+  function pos(n) {
+    const r = R_RATIO[n.band] * R() * state.zoom;
+    const a = n.ang;
+    return [CX() + Math.cos(a) * r, CY() + Math.sin(a) * r];
   }
+
+  function bandColor(b) { return (BANDS.find(x => x.id === b) || BANDS[4]).color; }
 
   function draw() {
-    ctx.clearRect(0, 0, W(), H());
-    ctx.lineWidth = full ? 0.3 : 0.9;
-    ctx.strokeStyle = full ? "rgba(60,50,35,.07)" : "rgba(60,50,35,.28)";
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.round(rect.width), h = Math.round(rect.height);
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    // rings
+    ctx.strokeStyle = "rgba(217,168,78,.10)";
+    ctx.lineWidth = 1;
+    for (const b of BANDS) {
+      if (!state.visible.has(b.id)) continue;
+      ctx.beginPath();
+      ctx.arc(CX(), CY(), R_RATIO[b.id] * R() * state.zoom, 0, 6.2832);
+      ctx.stroke();
+    }
+    // edges
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = "rgba(220,215,200,.13)";
     ctx.beginPath();
-    for (const [a, b] of edges) {
+    for (const [a, b, wt] of net) {
       const A = byId.get(a), B = byId.get(b);
-      if (!A || !B) continue;
-      ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
+      if (!A || !B || !state.visible.has(A.band) || !state.visible.has(B.band)) continue;
+      if (state.mode === "top" && wt < 2) continue;
+      const [x1, y1] = pos(A), [x2, y2] = pos(B);
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
     }
     ctx.stroke();
+
+    // centre: the Prophet ﷺ
+    const cx = CX(), cy = CY();
+    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26);
+    g.addColorStop(0, "rgba(217,168,78,.55)"); g.addColorStop(1, "rgba(217,168,78,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "#f3e2b8"; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("النبي ﷺ", cx, cy - 14);
+
+    // nodes
     for (const n of nodes) {
-      const p = idx[n.id] || ["؟", null, null, 0, null, 0, "؟"];
-      const isSeed = n.id === seed && !full;
-      const r = (isSeed ? 9 : 3) + Math.sqrt((deg.get(n.id) || 1) / maxD) * 6;
-      ctx.beginPath();
-      ctx.fillStyle = COLORS[p[5] || 0];
-      ctx.arc(n.x, n.y, r, 0, 6.2832);
-      ctx.fill();
-      if (isSeed) { ctx.lineWidth = 2.5; ctx.strokeStyle = "#0f3d2e"; ctx.stroke(); }
-      if (!full || isSeed) {
-        ctx.fillStyle = "#3d3a33";
-        ctx.font = "12px 'Noto Naskh Arabic', sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(p[6] || "", n.x, n.y - r - 5);
+      if (!state.visible.has(n.band)) continue;
+      const p = idx[String(n.pid)];
+      if (!p) continue;
+      const [x, y] = pos(n);
+      const d = deg.get(n.pid) || 0;
+      const r = 2 + Math.sqrt(d / maxDeg) * 6;
+      const dim = (state.cls && String(p[5] || 0) !== state.cls) ||
+                  (state.book && !state.bookSet.has(n.pid));
+      ctx.globalAlpha = dim ? 0.12 : (state.mode === "top" && d < maxDeg * 0.12 ? 0.25 : 0.95);
+      ctx.fillStyle = bandColor(n.band);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (state.selected === n.pid || state.hover === n.pid) {
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = "#f7f3ea"; ctx.font = "12px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(p[6] || "", x, y - r - 6);
       }
     }
+
+    // books on the rim
+    if (state.showBooks) {
+      const rr = R_RATIO[5] * R() * state.zoom + 22;
+      ctx.font = "12px 'Noto Naskh Arabic', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      BOOKS.forEach((name, i) => {
+        const a = -Math.PI / 2 + (6.2832 * i) / BOOKS.length;
+        const x = CX() + Math.cos(a) * rr, y = CY() + Math.sin(a) * rr;
+        ctx.fillStyle = "rgba(247,243,234,.78)";
+        ctx.fillText(name, x, y);
+        ctx.strokeStyle = "rgba(217,168,78,.35)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rr - 16), CY() + Math.sin(a) * (rr - 16));
+        ctx.lineTo(CX() + Math.cos(a) * (rr - 6), CY() + Math.sin(a) * (rr - 6)); ctx.stroke();
+      });
+      ctx.textBaseline = "alphabetic";
+    }
+
+    if (false) canvas.setAttribute("data-dbg", `w=${w} h=${h} R=${R().toFixed(0)} cx=${CX().toFixed(0)} cy=${CY().toFixed(0)} z=${state.zoom} n=${nodes.length} vis=${[...state.visible].join(",")}`);
+    const hint = app.querySelector("#net-hint");
+    if (hint) {
+      const shown = nodes.filter(n => state.visible.has(n.band)).length;
+      hint.textContent = `${ar(shown)} راويًا ظاهرًا و${ar(net.length)} صلة في البيانات. قرّب بعجلة الفأرة، واسحب للتحريك، واضغط على أي راوٍ.`;
+    }
   }
 
-  function start() { alpha = 0.9; running = true; frame = 0; loop(); }
-  function loop() {
-    if (!running) return;
-    for (let i = 0; i < 2; i++) step();
-    draw();
-    if (++frame < 700) requestAnimationFrame(loop); else { running = false; draw(); }
-  }
-
-  build(); start();
-
-  app.querySelector("#g-seed").addEventListener("change", e => { seed = +e.target.value; build(); start(); });
-  app.querySelector("#g-full").addEventListener("change", e => { full = e.target.checked; build(); start(); });
-  app.querySelector("#g-q").addEventListener("keydown", e => {
-    if (e.key !== "Enter") return;
-    const v = e.target.value.trim(); if (!v) return;
-    const hit = Object.entries(idx).find(([, p]) => p[0] && p[0].includes(v));
-    if (!hit) return;
-    seed = +hit[0]; full = false; build(); start();
+  // ----- interactions -----
+  let dragging = false, last = null;
+  canvas.addEventListener("pointerdown", e => { dragging = true; last = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointerup", e => {
+    if (dragging && last && Math.abs(e.clientX - last[0]) < 3 && Math.abs(e.clientY - last[1]) < 3) pick(e);
+    dragging = false; last = null;
   });
-
-  canvas.addEventListener("click", e => {
+  canvas.addEventListener("pointermove", e => {
+    if (dragging && last) {
+      state.ox += e.clientX - last[0]; state.oy += e.clientY - last[1];
+      last = [e.clientX, e.clientY]; draw(); return;
+    }
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-    let best = null, bd = 18;
+    let best = null, bd = 10;
     for (const n of nodes) {
-      const d = Math.hypot(n.x - mx, n.y - my);
+      if (!state.visible.has(n.band)) continue;
+      const [x, y] = pos(n);
+      const d = Math.hypot(x - mx, y - my);
+      if (d < bd) { bd = d; best = n.pid; }
+    }
+    if (best !== state.hover) { state.hover = best; draw(); }
+  });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    state.zoom = Math.min(6, Math.max(0.5, state.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+    draw();
+  }, { passive: false });
+
+  function pick(e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = null, bd = 12;
+    for (const n of nodes) {
+      if (!state.visible.has(n.band)) continue;
+      const [x, y] = pos(n);
+      const d = Math.hypot(x - mx, y - my);
       if (d < bd) { bd = d; best = n; }
     }
-    if (best) { if (best.id === seed) location.hash = `#/narrator/${best.id}`; else { seed = best.id; build(); start(); } }
+    if (best) { state.selected = best.pid; draw(); location.hash = `#/narrator/${best.pid}`; }
+  }
+
+  // ----- controls -----
+  app.querySelector("#zoom-in").onclick = () => { state.zoom = Math.min(6, state.zoom * 1.25); draw(); };
+  app.querySelector("#zoom-out").onclick = () => { state.zoom = Math.max(0.5, state.zoom / 1.25); draw(); };
+  app.querySelector("#zoom-all").onclick = () => {
+    state.visible = new Set([1, 2, 3, 4, 5]); state.zoom = 1; state.ox = 0; state.oy = 0; draw(); syncBands();
+  };
+  app.querySelector("#net-next").onclick = () => {
+    const next = [1, 2, 3, 4, 5].find(b => !state.visible.has(b));
+    if (next) { state.visible.add(next); draw(); syncBands(); }
+  };
+  app.querySelectorAll("[data-band]").forEach(el => el.onclick = () => {
+    const b = +el.dataset.band;
+    if (state.visible.has(b)) state.visible.delete(b); else state.visible.add(b);
+    draw(); syncBands();
   });
+  function syncBands() {
+    app.querySelectorAll("[data-band]").forEach(el => {
+      el.classList.toggle("off", !state.visible.has(+el.dataset.band));
+    });
+    const all = [1, 2, 3, 4, 5].every(b => state.visible.has(b));
+    const nb = app.querySelector("#net-next");
+    if (nb) nb.disabled = all;
+  }
+
+  // ----- panel -----
+  const search = app.querySelector("#net-search");
+  search.addEventListener("input", () => {
+    const v = search.value.trim();
+    const box = app.querySelector("#net-results");
+    if (!v) { box.innerHTML = ""; return; }
+    const hits = Object.entries(idx).filter(([, p]) => p[0] && p[0].includes(v)).slice(0, 12);
+    box.innerHTML = hits.map(([pid, p]) =>
+      `<a href="#/narrator/${pid}"><b style="color:${bandColor(byId.get(+pid) ? byId.get(+pid).band : 5)}">${p[6] || p[0]}</b>
+       <span class="small muted">${p[1] ? "ت " + ar(p[1]) + "هـ" : ""}</span></a>`).join("");
+  });
+
+  app.querySelectorAll("[data-mode]").forEach(el => el.onclick = () => {
+    state.mode = el.dataset.mode;
+    app.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === el));
+    draw();
+  });
+  const clsSel = app.querySelector("#net-cls");
+  if (clsSel) clsSel.onchange = () => { state.cls = clsSel.value; draw(); };
+  const bookSel = app.querySelector("#net-book");
+  let byBook = null;
+  if (bookSel) bookSel.onchange = async () => {
+    state.book = bookSel.value;
+    if (state.book && !byBook) byBook = await getJSON("narrators_by_book.json");
+    state.bookSet = new Set(state.book ? (byBook[state.book] || []) : []);
+    draw();
+  };
+
+  // numbers
+  const num = app.querySelector("#net-numbers");
+  if (num) {
+    num.innerHTML = [
+      ["نسبة الأسانيد المسندة للنبي ﷺ", stats.pctToProphet + "٪", `من ${ar(stats.chains)} سندًا`],
+      ["عدد الصحابة", ar(stats.sahaba), "طبقة أولى في التقريب"],
+      ["متوسط الرواة في السند", String(stats.avgChainLen).replace(".", "٫"), "راوٍ لكل سند في المتوسط"],
+      ["إجمالي الرواة والصلات", `${ar(stats.narrators)} / ${ar(stats.edges)}`, "راوٍ / صلة شيخ وتلميذ"]
+    ].map(([t, v, s]) => `<div class="num"><span>${t}</span><b>${v}</b><i>${s}</i></div>`).join("");
+  }
+
+  // cards
+  const cards = app.querySelector("#net-cards");
+  if (cards) {
+    const C = stats.cards;
+    const card = (title, item, note) => `<a class="ncard" href="#/narrator/${item.pid}">
+      <span class="ncard-t">${title}</span><b>${item.name}</b><span class="ncard-n">${ar(item.n)}</span>
+      <span class="ncard-s">${note}</span></a>`;
+    cards.innerHTML =
+      card("أكثر الصحابة رواية", C.topSahaba[0], "موضعًا في الأسانيد") +
+      card("أكثر الرواة بعدهم", C.topAfter[0], "موضعًا في الأسانيد") +
+      card("أكثرهم تلميذًا", C.topTeachers[0], "تلميذًا يروي عنه") +
+      card("أكثرهم شيخًا", C.topStudents[0], "شيخًا يروي عنه");
+  }
+
+  // legend
+  const lg = app.querySelector("#net-legend");
+  if (lg) {
+    lg.innerHTML = BANDS.map(b => `<button class="lrow" data-band="${b.id}">
+      <span class="swatch" style="background:${b.color}"></span>${b.name}</button>`).join("") +
+      `<div class="lrow"><span class="swatch" style="background:rgba(220,215,200,.5)"></span>الصلات (شيخ ← تلميذ)</div>
+       <div class="lrow"><span class="swatch" style="background:#f3e2b8"></span>الكتب الستة على الطرف</div>`;
+  }
+  // rebind band toggles after legend render
+  app.querySelectorAll("[data-band]").forEach(el => el.onclick = () => {
+    const b = +el.dataset.band;
+    if (state.visible.has(b)) state.visible.delete(b); else state.visible.add(b);
+    draw(); syncBands();
+  });
+  syncBands();
+  requestAnimationFrame(() => { resize(); draw(); });
+  setTimeout(() => { resize(); draw(); }, 120);
+  return () => window.removeEventListener("resize", onResize);
 }
