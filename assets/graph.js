@@ -16,9 +16,8 @@ const BOOK_IDS = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmaja
 export async function drawRadialGraph(app, opts) {
   const canvas = app.querySelector("#graph");
   if (!canvas) return;
-  const [net, idx, layout, stats, narrByBook] = await Promise.all([
+  const [net, idx, layout, stats] = await Promise.all([
     getJSON("network.json"), personIndex(), getJSON("net_layout.json"), getJSON("netstats.json"),
-    getJSON("narrators_by_book.json").catch(() => ({}))
   ]);
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -71,28 +70,9 @@ export async function drawRadialGraph(app, opts) {
 
   function bandColor(b) { return (BANDS.find(x => x.id === b) || BANDS[4]).color; }
 
-  // each book label sits at the mean angle of that book's own narrators;
-  // the six books share most narrators, so the angles bunch and labels are
-  // staggered outward instead of being pushed away from the data.
+  // the six books are marks on the rim, not data: even 60° apart, each with a short tick.
   function bookAngles() {
-    const raw = BOOK_IDS.map(bid => {
-      let sx = 0, sy = 0, n = 0;
-      for (const pid of (narrByBook[bid] || [])) {
-        const nd = byId.get(+pid);
-        if (!nd) continue;
-        sx += Math.cos(nd.ang); sy += Math.sin(nd.ang); n++;
-      }
-      return n ? Math.atan2(sy / n, sx / n) : null;
-    });
-    raw.forEach((a, i) => { if (a === null) raw[i] = -Math.PI / 2 + (2 * Math.PI * i) / BOOKS.length; });
-    const order = raw.map((a, i) => [a, i]).sort((p, q) => p[0] - q[0]);
-    const out = new Array(raw.length);
-    let run = 0;
-    for (let k = 0; k < order.length; k++) {
-      if (k > 0 && order[k][0] - order[k - 1][0] < 0.30) run++; else run = 0;
-      out[order[k][1]] = { a: order[k][0], dr: (run % 3) * 30 };
-    }
-    return out;
+    return BOOKS.map((_, i) => ({ a: -Math.PI / 2 + (2 * Math.PI * i) / BOOKS.length, dr: 0 }));
   }
 
   function draw() {
@@ -198,11 +178,11 @@ export async function drawRadialGraph(app, opts) {
     // books on the rim
     if (state.showBooks) {
       const rBase = R_RATIO[5] * R() * state.zoom;
-      const rr = rBase + (w < 520 ? Math.max(10, R() * 0.04) : Math.max(16, R() * 0.07));
+      const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       bookAngles().forEach((bA, i) => {
         const name = BOOKS[i], a = bA.a;
-        const r2 = rr + bA.dr * (w < 520 ? 0.72 : 1);
+        const r2 = rr + bA.dr;
         const x = CX() + Math.cos(a) * r2, y = CY() + Math.sin(a) * r2;
         ctx.strokeStyle = "rgba(217,168,78,.45)"; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rBase + 2), CY() + Math.sin(a) * (rBase + 2));

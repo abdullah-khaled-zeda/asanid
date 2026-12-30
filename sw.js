@@ -1,5 +1,7 @@
-// أسانيد — offline shell. Data files are cached as they are read.
-const CACHE = "asanid-v2";
+// أسانيد — offline shell.
+// The app shell is network-first: an online visitor always gets the current deploy.
+// Data files are cache-first: big, and offline reading matters more than freshness.
+const CACHE = "asanid-v3";
 const SHELL = ["./", "./index.html", "./assets/app.css", "./assets/app.js",
   "./assets/views.js", "./assets/views2.js", "./assets/views3.js", "./assets/graph.js",
   "./data/meta.json", "./manifest.webmanifest"];
@@ -13,19 +15,32 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  const isData = url.pathname.includes("/data/");
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(e.request, { ignoreSearch: true });
-    if (hit) {
-      fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); }).catch(() => {});
-      return hit;
+    if (isData) {
+      const hit = await cache.match(e.request, { ignoreSearch: true });
+      if (hit) {
+        fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); }).catch(() => {});
+        return hit;
+      }
+      try {
+        const r = await fetch(e.request);
+        if (r.ok) cache.put(e.request, r.clone());
+        return r;
+      } catch (err) { throw err; }
     }
     try {
       const r = await fetch(e.request);
-      if (r.ok && (url.pathname.includes("/data/") || url.pathname.includes("/assets/"))) cache.put(e.request, r.clone());
+      if (r.ok) cache.put(e.request, r.clone());
       return r;
     } catch (err) {
-      if (e.request.mode === "navigate") return cache.match("./index.html");
+      const hit = await cache.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+      if (e.request.mode === "navigate") {
+        const shell = await cache.match("./index.html");
+        if (shell) return shell;
+      }
       throw err;
     }
   })());
