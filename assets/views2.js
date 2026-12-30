@@ -24,7 +24,7 @@ export async function chainsPage({ q }) {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / تصفح بالسند</div>
     <h1>تصفح بالسند</h1>
-    <p class="lead">الأسانيد مجموعة بمعرّفات الرواة: السندان اللي رجالهم نفس الأشخاص — ولو اختلفت صيغة الاسم — بيجمعوا في سند واحد. السند اللي فيه اسم غير محسوم ما بيدخلش في التجميع.</p>
+    <p class="lead">الأسانيد مجموعة بمعرّفات الرواة: السندان اللي رجالهم نفس الأشخاص — ولو اختلفت صيغة الاسم — بيجمعوا في سند واحد. الحلقة اللي اسمها ما اتحسمش بتُحفظ كموضع فاضي، فسندان فيهم نفس المواضع غير المحسومة بس هما اللي بيتطابقوا.</p>
     <div class="filters"><select id="chain-book">${opts}</select>
       <span class="chip">${ar(chains.length)} سند في ${esc(b.name)}</span></div>
     <div class="rowlist">${rows}</div>
@@ -72,7 +72,7 @@ export async function chainPage({ parts }) {
         ${c.n > nums.length ? `<p class="small muted">معروض ${ar(nums.length)} من ${ar(c.n)}.</p>` : ""}
       </div>
     </div>
-    <p class="small muted" style="margin-top:14px">التجميع بمعرّفات الرواة المسجَّلة في البيانات، والاسم غير المحسوم ما بيدخلش في المطابقة.</p>`);
+    <p class="small muted" style="margin-top:14px">التجميع بمعرّفات الرواة المسجَّلة في البيانات، مش بنص الاسم. الموضع غير المحسوم بيفضل موضعًا فاضيًا في المفتاح.</p>`);
 }
 
 /* ---------------- narrators ---------------- */
