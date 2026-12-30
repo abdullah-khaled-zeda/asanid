@@ -27,9 +27,10 @@ export async function drawRadialGraph(app, opts) {
 
   // nodes
   const nodes = [];
+  let seq = 0;
   for (const pid in layout) {
     const [ang, band, par] = layout[pid];
-    nodes.push({ pid: +pid, ang, band, par });
+    nodes.push({ pid: +pid, ang, band, par, j: seq++ });
   }
   const byId = new Map(nodes.map(n => [n.pid, n]));
   const deg = new Map();
@@ -91,8 +92,11 @@ export async function drawRadialGraph(app, opts) {
   const R = () => GEO.R;
   const CX = () => GEO.w / 2 + state.ox, CY = () => GEO.h / 2 + state.oy;
 
+  const ringScale = () => 1 + (state.zoom - 1) * 0.14;
   function pos(n) {
-    const r = R_RATIO[n.band] * R() * state.zoom;
+    // a small radial offset per narrator keeps dots that share an angle apart
+    const jitter = n.j ? (((n.j % 3) - 1) * 3.2 * state.zoom) : 0;
+    const r = R_RATIO[n.band] * R() * ringScale() + jitter;
     const a = n.ang;
     return [CX() + Math.cos(a) * r, CY() + Math.sin(a) * r];
   }
@@ -138,7 +142,7 @@ export async function drawRadialGraph(app, opts) {
     for (const b of BANDS) {
       if (!state.visible.has(b.id)) continue;
       ctx.beginPath();
-      ctx.arc(CX(), CY(), R_RATIO[b.id] * R() * state.zoom, 0, 6.2832);
+      ctx.arc(CX(), CY(), R_RATIO[b.id] * R() * ringScale(), 0, 6.2832);
       ctx.stroke();
     }
     // generation rings drawn as continuous arcs between neighbouring narrators
@@ -146,7 +150,7 @@ export async function drawRadialGraph(app, opts) {
       if (!state.visible.has(b.id)) continue;
       const angs = bandAngles[b.id] || [];
       if (angs.length < 2) continue;
-      const rr = R_RATIO[b.id] * R() * state.zoom;
+      const rr = R_RATIO[b.id] * R() * ringScale();
       ctx.strokeStyle = b.color + "33"; ctx.lineWidth = 3;
       ctx.beginPath();
       for (let i = 0; i < angs.length; i++) {
@@ -204,7 +208,7 @@ export async function drawRadialGraph(app, opts) {
     // books on the rim (drawn before the names so the names avoid them)
     let bookBoxes = [];
     if (state.showBooks) {
-      const rBase = R_RATIO[5] * R() * state.zoom;
+      const rBase = R_RATIO[5] * R() * ringScale();
       const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       const hits = [];
@@ -371,7 +375,7 @@ export async function drawRadialGraph(app, opts) {
   // a finger rarely lands exactly on a dot: take the nearest one within reach
   const TAP_R = () => (GEO.w < 520 ? 24 : 18);
   // the reader wanted to get much closer than before
-  const MAX_ZOOM = 6.5, MIN_ZOOM = 0.5;
+  const MAX_ZOOM = 3, MIN_ZOOM = 0.5;
 
   function nearestNode(mx, my, radius) {
     let best = null, bd = radius;

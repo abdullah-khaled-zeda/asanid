@@ -279,6 +279,7 @@ export async function adhkarPage({ app }) {
         </div>
       </section>`).join("")}
     </div>
+    <p><a class="btn primary sm" href="#/adhkar-am-pm">أذكار الصباح والمساء كاملة ←</a></p>
     <p class="small muted" style="margin-top:14px">الأذكار هنا هي اللي ألفاظها وأعدادها مسجَّلة نصًّا في أحاديث كتبنا. أذكار الصباح والمساء كاملة تُطلب من مصادرها، وما زوّدتش أذكارًا من غير سند.</p>`);
   setTimeout(() => {
     app.querySelectorAll(".adh-btn").forEach(b => b.onclick = () => {
@@ -322,6 +323,50 @@ export async function asmaPage({ app }) {
       const t = inp.value.trim().toLowerCase();
       app.querySelectorAll(".asm").forEach(s => { s.hidden = t.length > 1 && !s.dataset.k.includes(t); });
     };
+  }, 0);
+  return html;
+}
+
+/* ---------------- أذكار الصباح والمساء ---------------- */
+export async function adhkarDailyPage({ app }) {
+  const list = await (await fetch("data/adhkar_am_pm.json")).json();
+  const groups = [{ id: 0, name: "أذكار الصباح" }, { id: 1, name: "أذكار المساء" }];
+  const key = "asanid.adhkarDaily";
+  const st = Object.assign({}, JSON.parse(localStorage.getItem(key) || "{}"));
+  const html = W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / <a href="#/adhkar">الأذكار</a> / الصباح والمساء</div>
+    <h1>أذكار الصباح والمساء</h1>
+    <p class="lead">${ar(list.length)} ذكرًا بنصّها وعددها وفضلها ومصدرها كما هي في قاعدة بيانات مفتوحة (ترخيص MIT)، مع عدّاد لكل ذكر محفوظ على جهازك.</p>
+    ${groups.map(g => {
+      const items = list.filter(x => x.t === g.id);
+      if (!items.length) return "";
+      return `<h2 style="margin:18px 0 8px">${g.name}</h2>
+      <div class="adhkar">${items.map(it => `<section class="adh">
+        <p class="adh-text">${esc(it.c)}</p>
+        ${it.f ? `<p class="small muted">${esc(it.f)}</p>` : ""}
+        <div class="adh-row">
+          <button class="adh-btn" data-k="${esc(String(it.o))}" data-target="${it.n}">عدّ <b class="adh-n">${st[it.o] || 0}</b> / ${ar(it.n)}</button>
+          <button class="btn ghost sm adh-reset" data-k="${esc(String(it.o))}">تصفير</button>
+        </div>
+        ${it.s ? `<p class="small muted" style="margin:8px 0 0">المصدر: ${esc(it.s)}</p>` : ""}
+      </section>`).join("")}</div>`;
+    }).join("")}
+    <p class="small muted" style="margin-top:16px">المصدر: <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB" target="_blank" rel="noopener">Morning-And-Evening-Adhkar-DB</a> — ترخيص MIT، النصوص والأعداد والمصادر منقولة كما هي.</p>`);
+  setTimeout(() => {
+    app.querySelectorAll(".adh-btn").forEach(b => b.onclick = () => {
+      const k = b.dataset.k, target = +b.dataset.target || 0;
+      st[k] = (st[k] || 0) + 1;
+      if (target && st[k] >= target) st[k] = 0;
+      b.querySelector(".adh-n").textContent = st[k];
+      localStorage.setItem(key, JSON.stringify(st));
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+    });
+    app.querySelectorAll(".adh-reset").forEach(b => b.onclick = () => {
+      st[b.dataset.k] = 0;
+      const n = app.querySelector(`.adh-btn[data-k="${b.dataset.k}"] .adh-n`);
+      if (n) n.textContent = "0";
+      localStorage.setItem(key, JSON.stringify(st));
+    });
   }, 0);
   return html;
 }
