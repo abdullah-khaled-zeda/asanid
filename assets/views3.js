@@ -52,6 +52,7 @@ export async function networkPage() {
           <button id="zoom-all" title="اعرض الكل">الكل</button>
           <button id="net-next" title="افتح الجيل التالي">افتح جيل</button>
         </div>
+        <div class="net-pick" id="net-pick" hidden></div>
         <div class="net-hint" id="net-hint"></div>
       </div>
     </div>
