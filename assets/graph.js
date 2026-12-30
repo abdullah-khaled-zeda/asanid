@@ -37,6 +37,9 @@ export async function drawRadialGraph(app, opts) {
     deg.set(a, (deg.get(a) || 0) + w); deg.set(b, (deg.get(b) || 0) + w);
   }
   const maxDeg = Math.max(...deg.values());
+  const bandAngles = {};
+  for (const n of nodes) (bandAngles[n.band] || (bandAngles[n.band] = [])).push(n.ang);
+  for (const k in bandAngles) bandAngles[k].sort((x, y) => x - y);
   const tCount = new Map(), sCount = new Map();
   const teacherOf = new Map(), studentOf = new Map();   // pid -> [[otherPid, weight], ...]
   for (const [a, b, w] of net) {
@@ -64,6 +67,16 @@ export async function drawRadialGraph(app, opts) {
   }
 
   const W = () => canvas.clientWidth, H = () => canvas.clientHeight;
+  // geometry is read once per draw: calling getBoundingClientRect per node forced
+  // a layout on every point and made every redraw take a couple of hundred ms
+  const GEO = { w: 1, h: 1, R: 1 };
+  function syncGeo() {
+    const r = canvas.getBoundingClientRect();
+    const w = Math.round(r.width) || 1, h = Math.round(r.height) || 1;
+    GEO.w = w; GEO.h = h;
+    GEO.R = Math.min(w, h) / 2 - (w < 520 ? 44 : 22);
+    return GEO;
+  }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return false;
@@ -75,12 +88,8 @@ export async function drawRadialGraph(app, opts) {
   window.addEventListener("resize", onResize);
   if (window.ResizeObserver) new ResizeObserver(onResize).observe(canvas);
 
-  const size = () => {
-    const r = canvas.getBoundingClientRect();
-    return { w: Math.round(r.width) || 1, h: Math.round(r.height) || 1 };
-  };
-  const R = () => Math.min(size().w, size().h) / 2 - (size().w < 520 ? 44 : 22);
-  const CX = () => size().w / 2 + state.ox, CY = () => size().h / 2 + state.oy;
+  const R = () => GEO.R;
+  const CX = () => GEO.w / 2 + state.ox, CY = () => GEO.h / 2 + state.oy;
 
   function pos(n) {
     const r = R_RATIO[n.band] * R() * state.zoom;
@@ -98,8 +107,7 @@ export async function drawRadialGraph(app, opts) {
   function draw() {
     saved = { zoom: state.zoom, ox: state.ox, oy: state.oy, selected: state.selected,
               lastBand: state.lastBand, book: state.book, visible: [...state.visible] };
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.round(rect.width), h = Math.round(rect.height);
+    const { w, h } = syncGeo();
     if (!w || !h) return;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
@@ -118,7 +126,7 @@ export async function drawRadialGraph(app, opts) {
     // generation rings drawn as continuous arcs between neighbouring narrators
     for (const b of BANDS) {
       if (!state.visible.has(b.id)) continue;
-      const angs = nodes.filter(n => n.band === b.id).map(n => n.ang).sort((x, y) => x - y);
+      const angs = bandAngles[b.id] || [];
       if (angs.length < 2) continue;
       const rr = R_RATIO[b.id] * R() * state.zoom;
       ctx.strokeStyle = b.color + "33"; ctx.lineWidth = 3;
@@ -175,7 +183,9 @@ export async function drawRadialGraph(app, opts) {
     ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("النبي ﷺ", cx, cy - 14);
 
-    // nodes
+    // nodes: one path per generation and opacity, so a few thousand dots cost a few fills
+    const groups = new Map();
+    let hot = null, hotR = 0;
     for (const n of nodes) {
       if (!state.visible.has(n.band)) continue;
       const p = idx[String(n.pid)];
@@ -185,14 +195,28 @@ export async function drawRadialGraph(app, opts) {
       const r = 2 + Math.sqrt(d / maxDeg) * 6;
       const dim = (state.cls && String(p[5] || 0) !== state.cls) ||
                   (state.book && !state.bookSet.has(n.pid));
-      ctx.globalAlpha = dim ? 0.12 : (state.mode === "top" && d < maxDeg * 0.12 ? 0.25 : 0.95);
-      ctx.fillStyle = bandColor(n.band);
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-      ctx.globalAlpha = 1;
-      if (state.selected === n.pid || state.hover === n.pid) {
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 6.2832); ctx.stroke();
+      const a = dim ? 0.12 : (state.mode === "top" && d < maxDeg * 0.12 ? 0.25 : 0.95);
+      const key = n.band + "|" + a;
+      let arr = groups.get(key);
+      if (!arr) groups.set(key, arr = []);
+      arr.push(x, y, r);
+      if (state.selected === n.pid || state.hover === n.pid) { hot = [x, y]; hotR = r; }
+    }
+    for (const [key, arr] of groups) {
+      const bar = key.indexOf("|");
+      ctx.globalAlpha = +key.slice(bar + 1);
+      ctx.fillStyle = bandColor(+key.slice(0, bar));
+      ctx.beginPath();
+      for (let i = 0; i < arr.length; i += 3) {
+        ctx.moveTo(arr[i] + arr[i + 2], arr[i + 1]);
+        ctx.arc(arr[i], arr[i + 1], arr[i + 2], 0, 6.2832);
       }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (hot) {
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(hot[0], hot[1], hotR + 3, 0, 6.2832); ctx.stroke();
     }
 
     // books on the rim (drawn before the names so the names avoid them)
@@ -247,22 +271,27 @@ export async function drawRadialGraph(app, opts) {
     return s.replace(/\s+(بن|ابن|بنت|ابنة)$/, "").trim();
   }
 
+  // text is measured once at a reference size and scaled: shaped Arabic widths grow
+  // linearly with the font size, so this keeps every zoom step from re-measuring
   const widthCache = new Map();
-  function metrics(txt, font) {
-    const k = font + "|" + txt;
-    let v = widthCache.get(k);
-    if (v === undefined) {
-      ctx.font = font;
+  const REF = 16;
+  function metrics(txt, fs) {
+    let base = widthCache.get(txt);
+    if (base === undefined) {
+      ctx.font = REF + 'px "Noto Naskh Arabic", sans-serif';
       const m = ctx.measureText(txt);
-      const asc = m.actualBoundingBoxAscent || 13 * 0.95;
-      const desc = m.actualBoundingBoxDescent || 13 * 0.3;
-      v = { w: m.width, asc: asc * 1.18 + 1, desc: desc * 1.15 + 1 };
-      widthCache.set(k, v);
+      const asc = m.actualBoundingBoxAscent || REF * 0.95;
+      const desc = m.actualBoundingBoxDescent || REF * 0.3;
+      base = { w: m.width, asc: asc * 1.18 + 1, desc: desc * 1.15 + 1 };
+      widthCache.set(txt, base);
     }
-    return v;
+    const k = fs / REF;
+    return { w: base.w * k, asc: base.asc * k, desc: base.desc * k };
   }
 
+  const labelCache = new Map();
   function drawLabels(w, h, seed) {
+    if (window.__noLabels) return;
     const fs = Math.max(9, Math.min(22, 10 * Math.pow(state.zoom, 0.7)));
     const font = fs + 'px "Noto Naskh Arabic", sans-serif';
     ctx.font = font;
@@ -270,7 +299,7 @@ export async function drawRadialGraph(app, opts) {
     const narrow = w < 520;
     // how many names fit: few at rest, more as the reader zooms in
     const budget = Math.round((narrow ? 42 : 80) * Math.pow(state.zoom, 0.85));
-    const pad = 3;
+    const pad = 4;
     const cell = 40;
     const grid = new Map();
     const span = (r, fn) => {
@@ -301,7 +330,8 @@ export async function drawRadialGraph(app, opts) {
       if (!state.visible.has(n.band)) continue;
       const p = idx[String(n.pid)];
       if (!p) continue;
-      const name = labelOf(p);
+      let name = labelCache.get(n.pid);
+      if (name === undefined) { name = labelOf(p); labelCache.set(n.pid, name); }
       if (name.length < 2) continue;
       const [x, y] = pos(n);
       if (x < -60 || y < -60 || x > w + 60 || y > h + 60) continue;
@@ -314,7 +344,7 @@ export async function drawRadialGraph(app, opts) {
     let drawn = 0;
     for (const [, n, name, x, y] of list) {
       if (drawn >= budget) break;
-      const mm = metrics(name, font);
+      const mm = metrics(name, fs);
       if (mm.w < 14) continue;
       const baseY = y - 9;
       const r = { x: x - mm.w / 2 - pad, y: baseY - mm.asc - pad, w: mm.w + pad * 2, h: mm.asc + mm.desc + pad * 2 };
