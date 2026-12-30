@@ -115,7 +115,7 @@ export async function tasbihPage({ app }) {
         ${ADHKAR.map((d, i) => `<button data-d="${i}" class="${i === st.dhikr ? "on" : ""}">${esc(d)}</button>`).join("")}
       </div>
       <button class="tcount" id="t-btn" aria-label="عدّ">
-        <span class="tnum" id="t-num">${ar(st.count)}</span>
+        <span class="tnum" id="t-num">${st.count}</span>
         <span class="tlabel" id="t-label">${esc(ADHKAR[st.dhikr])}</span>
         <span class="tcycle" id="t-cycle">${st.cycles ? "أتممت " + ar(st.cycles) + " دورة" : ""}</span>
       </button>
@@ -137,7 +137,7 @@ export async function tasbihPage({ app }) {
     const num = app.querySelector("#t-num"), label = app.querySelector("#t-label"),
           cyc = app.querySelector("#t-cycle"), note = app.querySelector("#t-note");
     const paint = () => {
-      num.textContent = ar(st.count);
+      num.textContent = String(st.count);   // Latin digits: the Arabic zero reads like a stray dot
       label.textContent = ADHKAR[st.dhikr];
       cyc.textContent = st.cycles ? "أتممت " + ar(st.cycles) + " دورة" : "";
       app.querySelectorAll("#t-chips button").forEach((b, i) => b.classList.toggle("on", i === st.dhikr));

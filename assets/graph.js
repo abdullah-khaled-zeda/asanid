@@ -533,7 +533,7 @@ export async function drawRadialGraph(app, opts) {
     num.innerHTML = [
       ["نسبة الأسانيد المسندة للنبي ﷺ", stats.pctToProphet + "٪", `من ${ar(stats.chains)} سندًا`],
       ["عدد الصحابة", ar(stats.sahaba), "طبقة أولى في التقريب"],
-      ["متوسط الرواة في السند", String(stats.avgChainLen).replace(".", "٫"), "راوٍ لكل سند في المتوسط"],
+      ["متوسط الرواة في السند", String(stats.avgChainLen), "راوٍ لكل سند في المتوسط"],
       ["إجمالي الرواة والصلات", `${ar(stats.narrators)} / ${ar(stats.edges)}`, "راوٍ / صلة شيخ وتلميذ"]
     ].map(([t, v, s]) => `<div class="num"><span>${t}</span><b>${v}</b><i>${s}</i></div>`).join("");
   }
