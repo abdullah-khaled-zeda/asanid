@@ -97,3 +97,87 @@ export async function salahPage({ app }) {
     </div>
     <p class="small muted" style="margin-top:14px">سجود السهو والأخطاء الشائعة مسائل فقهية تحتاج مراجعة مختص — ما بنكتبش فيها شيئًا من غير مصدر.</p>`);
 }
+
+/* ---------------- السبحة ---------------- */
+const ADHKAR = ["سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله", "لا حول ولا قوة إلا بالله"];
+const TKEY = "asanid.tasbih";
+
+export async function tasbihPage({ app }) {
+  const st = Object.assign({ dhikr: 0, count: 0, cycles: 0, target: 33, vibrate: true, sound: false }, JSON.parse(localStorage.getItem(TKEY) || "{}"));
+  const save = () => localStorage.setItem(TKEY, JSON.stringify(st));
+  let wakeLock = null;
+  const html = W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / السبحة</div>
+    <h1>السبحة</h1>
+    <p class="lead">اضغط في أي مكان في الدايرة لعدّ الذكر. العدد والذكر محفوظين على جهازك.</p>
+    <div class="tasbih">
+      <div class="dhikr-chips" id="t-chips">
+        ${ADHKAR.map((d, i) => `<button data-d="${i}" class="${i === st.dhikr ? "on" : ""}">${esc(d)}</button>`).join("")}
+      </div>
+      <button class="tcount" id="t-btn" aria-label="عدّ">
+        <span class="tnum" id="t-num">${ar(st.count)}</span>
+        <span class="tlabel" id="t-label">${esc(ADHKAR[st.dhikr])}</span>
+        <span class="tcycle" id="t-cycle">${st.cycles ? "أتممت " + ar(st.cycles) + " دورة" : ""}</span>
+      </button>
+      <div class="trow">
+        <span class="small muted">الهدف</span>
+        <div class="seg seg-sm" id="t-target">
+          ${[33, 99, 100, 0].map(t => `<button data-t="${t}" class="${t === st.target ? "on" : ""}">${t ? ar(t) : "حر"}</button>`).join("")}
+        </div>
+      </div>
+      <div class="trow">
+        <button class="btn ghost sm" id="t-reset">تصفير</button>
+        <button class="btn ghost sm" id="t-vib">${st.vibrate ? "الاهتزاز: مفتوح" : "الاهتزاز: مقفول"}</button>
+        <button class="btn ghost sm" id="t-snd">${st.sound ? "الصوت: مفتوح" : "الصوت: مقفول"}</button>
+      </div>
+      <p class="small muted" id="t-note"></p>
+    </div>`);
+
+  setTimeout(() => {
+    const num = app.querySelector("#t-num"), label = app.querySelector("#t-label"),
+          cyc = app.querySelector("#t-cycle"), note = app.querySelector("#t-note");
+    const paint = () => {
+      num.textContent = ar(st.count);
+      label.textContent = ADHKAR[st.dhikr];
+      cyc.textContent = st.cycles ? "أتممت " + ar(st.cycles) + " دورة" : "";
+      app.querySelectorAll("#t-chips button").forEach((b, i) => b.classList.toggle("on", i === st.dhikr));
+      app.querySelectorAll("#t-target button").forEach(b => b.classList.toggle("on", +b.dataset.t === st.target));
+    };
+    let ctx = null;
+    const beep = () => {
+      if (!st.sound) return;
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 660; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+        o.start(); o.stop(ctx.currentTime + 0.13);
+      } catch (_) {}
+    };
+    const buzz = ms => { if (st.vibrate && navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) {} } };
+
+    app.querySelector("#t-btn").onclick = async () => {
+      st.count++;
+      if (st.target && st.count >= st.target) {
+        st.count = 0; st.cycles++;
+        buzz([40, 60, 40]);
+        note.textContent = "تمت الدورة — تقبّل الله.";
+      } else {
+        buzz(18);
+        note.textContent = "";
+      }
+      beep(); save(); paint();
+      if ("wakeLock" in navigator && !wakeLock) {
+        try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+      }
+    };
+    app.querySelectorAll("#t-chips button").forEach(b => b.onclick = () => { st.dhikr = +b.dataset.d; save(); paint(); });
+    app.querySelectorAll("#t-target button").forEach(b => b.onclick = () => { st.target = +b.dataset.t; st.count = 0; save(); paint(); });
+    app.querySelector("#t-reset").onclick = () => { st.count = 0; st.cycles = 0; note.textContent = ""; save(); paint(); };
+    app.querySelector("#t-vib").onclick = e => { st.vibrate = !st.vibrate; e.currentTarget.textContent = st.vibrate ? "الاهتزاز: مفتوح" : "الاهتزاز: مقفول"; save(); };
+    app.querySelector("#t-snd").onclick = e => { st.sound = !st.sound; e.currentTarget.textContent = st.sound ? "الصوت: مفتوح" : "الصوت: مقفول"; save(); };
+    paint();
+  }, 0);
+  return html;
+}

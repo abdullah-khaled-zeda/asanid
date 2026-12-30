@@ -175,7 +175,7 @@ const ROUTES = [
   [["network"], V.networkPage], [["search"], V.searchPage], [["verify"], V.verifyPage],
   [["prayer"], V.prayerPage], [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
   [["quran"], Q.quranPage], [["surah", ":n"], Q.surahPage],
-  [["wudu"], WP.wuduPage], [["salah"], WP.salahPage],
+  [["wudu"], WP.wuduPage], [["salah"], WP.salahPage], [["tasbih"], WP.tasbihPage],
   [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
 ];
 
