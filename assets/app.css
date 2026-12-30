@@ -346,3 +346,28 @@ body.page-dark .flabel{color:#8d9a91}
   .net-pick .np-link{min-height:44px}
   .net-zoom button{min-width:46px;height:46px}
 }
+
+/* ---------- المصحف ---------- */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:14px}
+.qcard{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line,#d9d2c2);border-radius:10px;text-decoration:none;color:inherit;background:rgba(0,0,0,.02)}
+.qcard:hover{border-color:#b99a4e}
+.qcard .qn{font-size:12px;color:#8b857a}
+.qcard .qname{font-family:"Amiri",serif;font-size:20px;line-height:1.4}
+.qcard .qmeta{font-size:12px;color:#8b857a}
+.qres{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.qhit{display:block;padding:8px 10px;border:1px solid var(--line,#d9d2c2);border-radius:8px;text-decoration:none;color:inherit}
+.qhit-loc{display:block;font-size:12px;color:#8b857a;margin-bottom:2px}
+.qhit-t{font-family:"Amiri",serif;font-size:18px;line-height:1.9}
+.surah-head{margin:6px 0 10px}
+.surah-nav{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.qtext{font-family:"Amiri",serif;font-size:27px;line-height:2.15;direction:rtl;text-align:justify;word-spacing:.06em}
+.qtext .ayah{position:relative}
+.qtext .ayah-n{color:#b08b3a;font-size:.72em;padding:0 2px}
+.taf-btn{font-family:inherit;font-size:11px;color:#8b857a;background:none;border:1px solid rgba(139,133,122,.45);border-radius:7px;padding:1px 6px;margin:0 4px;vertical-align:middle;cursor:pointer}
+.taf-btn:hover{color:#b08b3a;border-color:#b08b3a}
+.tafbox{position:fixed;inset-inline:10px;bottom:10px;max-height:46vh;overflow:auto;background:#fffdf6;color:#232019;border:1px solid #d9d2c2;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:40}
+.taf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.taf-x{background:none;border:0;font-size:20px;line-height:1;cursor:pointer;color:#8b857a;padding:4px 8px}
+#taf-body{font-size:16px;line-height:1.9;margin:0}
+body.page-dark .tafbox{background:#101d18;color:#e9e4d6;border-color:#2a3d33}
+@media(max-width:560px){.qtext{font-size:24px;line-height:2.2}.qgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}

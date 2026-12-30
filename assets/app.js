@@ -1,5 +1,6 @@
 // أسانيد — core: config, state, data access, router, shell.
 import * as V from "./views.js";
+import * as Q from "./quran.js";
 
 export const CONFIG = {
   PUBLIC: false,                 // false = review build: passphrase gate + noindex
@@ -172,6 +173,7 @@ const ROUTES = [
   [["narrators"], V.narratorsPage], [["narrator", ":p"], V.narratorPage],
   [["network"], V.networkPage], [["search"], V.searchPage], [["verify"], V.verifyPage],
   [["prayer"], V.prayerPage], [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
+  [["quran"], Q.quranPage], [["surah", ":n"], Q.surahPage],
   [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
 ];
 
@@ -191,6 +193,10 @@ export async function route() {
     const html = await m[1]({ parts, q, app });
     if (typeof html === "string") app.innerHTML = html;
     V.afterRender && V.afterRender({ parts, q, app });
+    if (main === "quran" || main === "surah") {
+      Q.wireQuranSearch(app);
+      if (!parts[1]) { const box = document.querySelector("#qs-input"); if (box) box.focus({ preventScroll: true }); }
+    }
   } catch (e) {
     console.error(e);
     app.innerHTML = `<div class="wrap"><h1>حصل خطأ</h1><p class="muted">${esc(e.message)}</p><p><a href="#/">الرجوع للرئيسية</a></p></div>`;
