@@ -211,6 +211,23 @@ export async function route() {
   }
 }
 
+/* ---------------- install (PWA) ---------------- */
+function wireInstall() {
+  const btn = $("#install-btn");
+  if (!btn) return;
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferred = e; btn.hidden = false;
+  });
+  btn.addEventListener("click", async () => {
+    if (!deferred) { toast("التثبيت متاح من قائمة المتصفح: «إضافة إلى الشاشة الرئيسية»."); return; }
+    deferred.prompt();
+    try { await deferred.userChoice; } catch (_) {}
+    deferred = null; btn.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; deferred = null; });
+}
+
 /* ---------------- menu drawer ---------------- */
 function wireMenu() {
   const btn = $("#menu-btn"), panel = $("#menu-panel"), scrim = $("#menu-scrim");
@@ -236,6 +253,7 @@ async function boot() {
   setLevel(localStorage.getItem("asanid.level") || "simple");
   renderLegend();
   wireMenu();
+  wireInstall();
   $("#mode-btn").addEventListener("click", toggleMode);
   $("#level-btn").addEventListener("click", toggleLevel);
   $("#legend-btn").addEventListener("click", openLegend);
