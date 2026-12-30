@@ -86,7 +86,7 @@ export async function narratorsPage({ q }) {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / الرواة</div>
     <h1>الرواة</h1>
-    <p class="lead">${ar(total)} راويًا ظهروا في أسانيد الكتب الستة، بتراجمهم من تقريب التهذيب لابن حجر. الحالة اللونية بتتبع قول الناقد المسجَّل، مش حكم من الموقع.</p>
+    <p class="lead">${ar(total)} راويًا ظهروا في أسانيد الكتب الستة، بتراجمهم من تقريب التهذيب لابن حجر. الحالة اللونية تتبع قول الناقد المسجَّل، لا حكمًا من الموقع.</p>
     <div class="searchbar"><input id="nar-q" type="search" placeholder="ابحث باسم راوٍ أو كنية… مثال: الزهري، أبو حفص"></div>
     <div class="stat-row" style="grid-template-columns:repeat(4,1fr)">
       <div class="stat"><b>${ar(byClass[1] || 0)}</b><span>ثقة</span></div>

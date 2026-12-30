@@ -540,7 +540,7 @@ export async function drawRadialGraph(app, opts) {
     if (!frame) return;
     const box = document.createElement("div");
     box.className = "tap-list";
-    box.innerHTML = `<div class="tl-head">${ar(total || pids.length)} رواة في دايرة اللمس — اختار واحد</div>` +
+    box.innerHTML = `<div class="tl-head">${ar(total || pids.length)} رواة في دائرة اللمس — اختر واحدًا</div>` +
       pids.map(pid => {
         const nd = byId.get(pid);
         const col = nd ? colorOf(nd) : "#9ca3af";

@@ -15,7 +15,7 @@ export async function networkPage() {
       <h1>شبكة رواة الكتب الستة</h1>
       <p class="muted">كل راوٍ موضوع إلى جانب شيخه وتلاميذه: النبي ﷺ في المركز، وكل جيل دائرة أوسع. والزوايا محسوبة من الأسانيد نفسها، وليست عشوائية.</p>
     </div>
-    <p class="net-total" id="net-total">${ar(meta().totals.narrators)} راويًا · ${ar(meta().totals.edges)} صلة شيخ وتلميذ · ${ar(meta().books.length)} كتب · ٥ طبقات — كلهم على دايرة واحدة حوالين المركز.</p>
+    <p class="net-total" id="net-total">${ar(meta().totals.narrators)} راويًا · ${ar(meta().totals.edges)} صلة شيخ وتلميذ · ${ar(meta().books.length)} كتب · ٥ طبقات — كلهم على دائرة واحدة حول المركز.</p>
     <div class="net-cards" id="net-cards"></div>
     <div class="net-layout">
       <aside class="net-panel" id="net-panel">
@@ -66,7 +66,7 @@ export async function networkPage() {
         <div class="net-hint" id="net-hint"></div>
       </div>
     </div>
-    <p class="small muted" style="margin-top:14px">المركز «النبي ﷺ» عقدة رمزية للترتيب، وليس راويًا في البيانات. الطبقات من تقريب التهذيب لابن حجر، و${ar(stats.unknownTabaqa)} راويًا بلا طبقة مسجَّلة معروضين في دايرة رمادية.</p>`);
+    <p class="small muted" style="margin-top:14px">المركز «النبي ﷺ» عقدة رمزية للترتيب، وليس راويًا في البيانات. الطبقات من تقريب التهذيب لابن حجر، و${ar(stats.unknownTabaqa)} راويًا بلا طبقة مسجَّلة معروضين في دائرة رمادية.</p>`);
 }
 
 /* ---------------- prayer & qibla ---------------- */

@@ -292,7 +292,7 @@ export async function hadithPage({ parts, app }) {
         <label for="pick">أقوى طريق عندك</label>
         <select id="pick">${chains.map((c, i) => `<option value="${i}">السند ${ar(i + 1)} — ${ar((c.l || []).length)} رجل</option>`).join("")}</select>
         <label for="note" style="margin-top:10px">ملاحظتك (اختياري)</label>
-        <textarea id="note" placeholder="ليه اخترت الطريق ده؟ إيه اللي وقفت عنده؟"></textarea>
+        <textarea id="note" placeholder="لماذا اخترت هذا الطريق؟ وما الذي توقفت عنده؟"></textarea>
         <button class="btn primary" id="unlock" style="margin-top:10px">فتح الخلاصة</button>
       </div>
     </div>` : summary;
