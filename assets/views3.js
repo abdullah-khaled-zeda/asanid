@@ -317,7 +317,7 @@ export async function reviewPage({ app }) {
     </div>
     <div class="section-head"><h2>الوقفات المفتوحة</h2></div>
     ${flags.length ? `<ul class="flaglist">${flags.map(f => `<li>
-      <div><b>${esc(f.kind)}</b> — ${esc(f.note)}</div>
+      <div><b>${({isnad:"في السند",grade:"في الحكم",name:"في اسم راوٍ",text:"في نص الحديث"})[f.kind] || esc(f.kind)}</b> — ${esc(f.note)}</div>
       <div class="flagmeta">${esc(f.owner || "مراجع")} · ${new Date(f.at).toLocaleString("ar-EG")} · <a href="${esc(f.page)}">مكانها في الصفحة</a> · ${esc(f.target)}</div>
       <button class="btn ghost small" data-close="${f.id}" style="margin-top:8px">إغلاق الوقفة</button></li>`).join("")}</ul>` : `<div class="note">مفيش وقفات مفتوحة.</div>`}
     ${all.length - flags.length ? `<div class="section-head"><h2>مقفولة</h2></div><ul class="flaglist">${all.filter(f => f.status === "closed").map(f => `<li><div>${esc(f.note)}</div><div class="flagmeta">اتقفلت: ${esc(f.reason)} · ${new Date(f.closedAt).toLocaleString("ar-EG")}</div></li>`).join("")}</ul>` : ""}`);
