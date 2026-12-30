@@ -43,6 +43,7 @@ export async function networkPage() {
         <div class="nums" id="net-numbers"></div>
         <h3>دليل الألوان</h3>
         <div class="legend-mini" id="net-legend"></div>
+        <p class="small muted" style="margin:8px 0 0">كل النقط رواة — اضغط على أي نقطة يفتح كارت باسمها، ومن الكارت تفتح صفحته.</p>
       </aside>
       <div class="net-frame">
         <canvas id="graph"></canvas>

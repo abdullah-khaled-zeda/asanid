@@ -114,6 +114,7 @@ export async function drawRadialGraph(app, opts) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    canvas.style.touchAction = state.zoom >= 2 ? "none" : "pan-y";
     // rings
     ctx.strokeStyle = "rgba(217,168,78,.10)";
     ctx.lineWidth = 1;
@@ -183,6 +184,31 @@ export async function drawRadialGraph(app, opts) {
     ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif"; ctx.textAlign = "center";
     ctx.fillText("النبي ﷺ", cx, cy - 14);
 
+    // books on the rim (drawn before the names so the names avoid them)
+    let bookBoxes = [];
+    if (state.showBooks) {
+      const rBase = R_RATIO[5] * R() * state.zoom;
+      const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const hits = [];
+      bookAngles().forEach((bA, i) => {
+        const name = BOOKS[i], a = bA.a;
+        const r2 = rr + bA.dr;
+        const x = CX() + Math.cos(a) * r2, y = CY() + Math.sin(a) * r2;
+        ctx.strokeStyle = "rgba(217,168,78,.45)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rBase + 2), CY() + Math.sin(a) * (rBase + 2));
+        ctx.lineTo(CX() + Math.cos(a) * (r2 - 10), CY() + Math.sin(a) * (r2 - 10)); ctx.stroke();
+        ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif";
+        ctx.fillText(name, x, y);
+        const bm = ctx.measureText(name);
+        const bw = bm.width, bh = 13 * 1.4;
+        bookBoxes.push({ x: x - bw / 2 - 4, y: y - bh / 2 - 3, w: bw + 8, h: bh + 6 });
+        hits.push({ i, x, y });
+      });
+      ctx.textBaseline = "alphabetic";
+      state.bookHits = hits;
+    }
+
     // nodes: one path per generation and opacity, so a few thousand dots cost a few fills
     const groups = new Map();
     let hot = null, hotR = 0;
@@ -191,8 +217,10 @@ export async function drawRadialGraph(app, opts) {
       const p = idx[String(n.pid)];
       if (!p) continue;
       const [x, y] = pos(n);
+      if (x < -16 || y < -16 || x > w + 16 || y > h + 16) continue;
       const d = deg.get(n.pid) || 0;
-      const r = 2 + Math.sqrt(d / maxDeg) * 6;
+      const grow = Math.min(1.7, Math.pow(state.zoom, 0.22));
+      const r = (2 + Math.sqrt(d / maxDeg) * 6) * grow;
       const dim = (state.cls && String(p[5] || 0) !== state.cls) ||
                   (state.book && !state.bookSet.has(n.pid));
       const a = dim ? 0.12 : (state.mode === "top" && d < maxDeg * 0.12 ? 0.25 : 0.95);
@@ -219,47 +247,20 @@ export async function drawRadialGraph(app, opts) {
       ctx.beginPath(); ctx.arc(hot[0], hot[1], hotR + 3, 0, 6.2832); ctx.stroke();
     }
 
-    // books on the rim (drawn before the names so the names avoid them)
-    let bookBoxes = [];
-    if (state.showBooks) {
-      const rBase = R_RATIO[5] * R() * state.zoom;
-      const rr = rBase + (w < 520 ? Math.max(14, R() * 0.05) : Math.max(16, R() * 0.07));
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      const hits = [];
-      bookAngles().forEach((bA, i) => {
-        const name = BOOKS[i], a = bA.a;
-        const r2 = rr + bA.dr;
-        const x = CX() + Math.cos(a) * r2, y = CY() + Math.sin(a) * r2;
-        ctx.strokeStyle = "rgba(217,168,78,.45)"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(CX() + Math.cos(a) * (rBase + 2), CY() + Math.sin(a) * (rBase + 2));
-        ctx.lineTo(CX() + Math.cos(a) * (r2 - 10), CY() + Math.sin(a) * (r2 - 10)); ctx.stroke();
-        ctx.fillStyle = "#f3e2b8"; ctx.font = "13px 'Noto Naskh Arabic', sans-serif";
-        ctx.fillText(name, x, y);
-        const bm = ctx.measureText(name);
-        const bw = bm.width, bh = 13 * 1.4;
-        bookBoxes.push({ x: x - bw / 2 - 4, y: y - bh / 2 - 3, w: bw + 8, h: bh + 6 });
-        hits.push({ i, x, y });
-      });
-      ctx.textBaseline = "alphabetic";
-      state.bookHits = hits;
-    }
-
-    // narrator names, drawn on the graph itself
-    drawLabels(w, h, bookBoxes);
 
     if (false) canvas.setAttribute("data-dbg", `w=${w} h=${h} R=${R().toFixed(0)} cx=${CX().toFixed(0)} cy=${CY().toFixed(0)} z=${state.zoom} n=${nodes.length} vis=${[...state.visible].join(",")}`);
     const hint = app.querySelector("#net-hint");
     if (hint) {
       const shown = nodes.filter(n => state.visible.has(n.band)).length;
       hint.textContent = w < 520
-        ? `${ar(shown)} راويًا · ${ar(net.length)} صلة · اضغط على أي راوٍ`
-        : `${ar(shown)} راويًا ظاهرًا و${ar(net.length)} صلة في البيانات. اضغط على أي راوٍ أو اسم كتاب، وقرّب بعجلة الفأرة أو بإصبعين.`;
+        ? `${ar(shown)} راويًا · اضغط على أي نقطة يطلع اسمها.`
+        : `${ar(shown)} راويًا ظاهرًا و${ar(net.length)} صلة في البيانات. اضغط على أي نقطة أو اسم كتاب، وقرّب بعجلة الفأرة أو بإصبعين.`;
     }
   }
 
-  // ----- names on the graph -----
+  // ----- names -----
   // a few entries in the source are recorded only as a relation ("أبيه", "جده"),
-  // so the label falls back to the first words of the full recorded name
+  // so a label falls back to the first words of the full recorded name
   const RELATION = new Set(["أبيه", "أبي", "جده", "جده.", "ابنه", "عمه", "أمه", "جدهـ"]);
   function labelOf(p) {
     if (!p) return "";
@@ -269,109 +270,6 @@ export async function drawRadialGraph(app, opts) {
       if (full && full.length > s.length) s = full;
     }
     return s.replace(/\s+(بن|ابن|بنت|ابنة)$/, "").trim();
-  }
-
-  // text is measured once at a reference size and scaled: shaped Arabic widths grow
-  // linearly with the font size, so this keeps every zoom step from re-measuring
-  const widthCache = new Map();
-  const REF = 16;
-  function metrics(txt, fs) {
-    let base = widthCache.get(txt);
-    if (base === undefined) {
-      ctx.font = REF + 'px "Noto Naskh Arabic", sans-serif';
-      const m = ctx.measureText(txt);
-      const asc = m.actualBoundingBoxAscent || REF * 0.95;
-      const desc = m.actualBoundingBoxDescent || REF * 0.3;
-      base = { w: m.width, asc: asc * 1.18 + 1, desc: desc * 1.15 + 1 };
-      widthCache.set(txt, base);
-    }
-    const k = fs / REF;
-    return { w: base.w * k, asc: base.asc * k, desc: base.desc * k };
-  }
-
-  const labelCache = new Map();
-  function drawLabels(w, h, seed) {
-    if (window.__noLabels) return;
-    const fs = Math.max(9, Math.min(22, 10 * Math.pow(state.zoom, 0.7)));
-    const font = fs + 'px "Noto Naskh Arabic", sans-serif';
-    ctx.font = font;
-    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    const narrow = w < 520;
-    // how many names fit: few at rest, more as the reader zooms in
-    const budget = Math.round((narrow ? 42 : 80) * Math.pow(state.zoom, 0.85));
-    const pad = 4;
-    const cell = 40;
-    const grid = new Map();
-    const span = (r, fn) => {
-      const x0 = Math.floor(r.x / cell), x1 = Math.floor((r.x + r.w) / cell);
-      const y0 = Math.floor(r.y / cell), y1 = Math.floor((r.y + r.h) / cell);
-      for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) fn(cx + ":" + cy);
-    };
-    const put = (r) => span(r, k => {
-      const a = grid.get(k); if (a) a.push(r); else grid.set(k, [r]);
-    });
-    const fits = (r) => {
-      let ok = true;
-      span(r, k => {
-        if (!ok) return;
-        const a = grid.get(k);
-        if (!a) return;
-        for (const o of a) if (r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h) { ok = false; return; }
-      });
-      return ok;
-    };
-    for (const b of (seed || [])) put(b);
-
-    // priority: the narrator you picked, then the one under the cursor, then the
-    // generation you just opened, then the busiest narrators
-    const openBand = state.lastBand || 5;
-    const list = [];
-    for (const n of nodes) {
-      if (!state.visible.has(n.band)) continue;
-      const p = idx[String(n.pid)];
-      if (!p) continue;
-      let name = labelCache.get(n.pid);
-      if (name === undefined) { name = labelOf(p); labelCache.set(n.pid, name); }
-      if (name.length < 2) continue;
-      const [x, y] = pos(n);
-      if (x < -60 || y < -60 || x > w + 60 || y > h + 60) continue;
-      const pri = (n.pid === state.selected ? 1e9 : 0) + (n.pid === state.hover ? 1e8 : 0)
-        + (n.band === openBand ? 5e6 : 0) + (deg.get(n.pid) || 0) * 1000 - n.band;
-      list.push([pri, n, name, x, y]);
-    }
-    list.sort((a, b) => b[0] - a[0]);
-    const drawnBoxes = [];
-    let drawn = 0;
-    for (const [, n, name, x, y] of list) {
-      if (drawn >= budget) break;
-      const mm = metrics(name, fs);
-      if (mm.w < 14) continue;
-      const baseY = y - 9;
-      const r = { x: x - mm.w / 2 - pad, y: baseY - mm.asc - pad, w: mm.w + pad * 2, h: mm.asc + mm.desc + pad * 2 };
-      // keep the whole name inside the frame
-      if (r.x < 1 || r.y < 1 || r.x + r.w > w - 1 || r.y + r.h > h - 1) {
-        if (!(n.pid === state.selected || n.pid === state.hover)) continue;
-      }
-      if (!fits(r)) continue;
-      put(r); drawnBoxes.push(r);
-      ctx.font = font;
-      ctx.lineWidth = Math.max(3, fs * 0.3); ctx.strokeStyle = "rgba(8,17,14,.92)";
-      ctx.strokeText(name, x, baseY);
-      const hot = n.pid === state.selected || n.pid === state.hover;
-      ctx.fillStyle = hot ? "#ffffff" : (n.band === openBand ? "#f0e2c0" : "rgba(233,228,214,.85)");
-      ctx.fillText(name, x, baseY);
-      drawn++;
-    }
-    state.labelCount = drawn;
-    state.labelBoxes = drawnBoxes;
-  }
-
-  // the font may load after the first draw; measured widths taken before that are wrong
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      widthCache.clear();
-      if (app.querySelector("#graph")) draw();
-    });
   }
 
   // ----- interactions (mouse + touch) -----
@@ -399,7 +297,7 @@ export async function drawRadialGraph(app, opts) {
     if (pinch && ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch.d > 10) { state.zoom = Math.min(6, Math.max(0.5, pinch.zoom * d / pinch.d)); draw(); }
+      if (pinch.d > 10) { state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.zoom * d / pinch.d)); draw(); }
       return;
     }
     if (startPt) {
@@ -442,7 +340,7 @@ export async function drawRadialGraph(app, opts) {
 
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
-    state.zoom = Math.min(6, Math.max(0.5, state.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+    state.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
     draw();
   }, { passive: false });
 
@@ -453,7 +351,10 @@ export async function drawRadialGraph(app, opts) {
   }, true);
 
   // a finger needs a much bigger target than a mouse: 44px across, as the guideline says
-  const TAP_R = 22;
+  // a finger rarely lands exactly on a dot: take the nearest one within reach
+  const TAP_R = () => (GEO.w < 520 ? 24 : 18);
+  // the reader wanted to get much closer than before
+  const MAX_ZOOM = 9, MIN_ZOOM = 0.5;
 
   function nearestNode(mx, my, radius) {
     let best = null, bd = radius;
@@ -471,8 +372,8 @@ export async function drawRadialGraph(app, opts) {
     tapGuard = performance.now();
     const hitBook = (state.bookHits || []).find(b => Math.hypot(b.x - mx, b.y - my) < 30);
     if (hitBook) { applyBook(BOOK_IDS[hitBook.i]); return; }
-    const n = nearestNode(mx, my, TAP_R);
-    if (!n) { state.selected = null; hidePick(); draw(); return; }
+    const n = nearestNode(mx, my, TAP_R());
+    if (!n) return;               // empty space: nothing opens
     state.selected = n.pid; draw(); showPick(n.pid);
   }
 
@@ -558,8 +459,8 @@ export async function drawRadialGraph(app, opts) {
   }
 
   // ----- controls -----
-  app.querySelector("#zoom-in").onclick = () => { state.zoom = Math.min(6, state.zoom * 1.25); draw(); };
-  app.querySelector("#zoom-out").onclick = () => { state.zoom = Math.max(0.5, state.zoom / 1.25); draw(); };
+  app.querySelector("#zoom-in").onclick = () => { state.zoom = Math.min(MAX_ZOOM, state.zoom * 1.25); draw(); };
+  app.querySelector("#zoom-out").onclick = () => { state.zoom = Math.max(MIN_ZOOM, state.zoom / 1.25); draw(); };
   app.querySelector("#zoom-all").onclick = () => {
     state.visible = new Set([1, 2, 3, 4, 5]); state.zoom = 1; state.ox = 0; state.oy = 0; draw(); syncBands();
   };
