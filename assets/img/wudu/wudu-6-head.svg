@@ -1,15 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 900" width="720" height="900">
-  <rect width="720" height="900" fill="#0e1c17"/>
-  <rect x="18" y="18" width="684" height="864" rx="18" fill="none" stroke="#24382e" stroke-width="2"/>
-  <ellipse cx="360" cy="790" rx="180" ry="16" fill="#16241f"/>
-  <text x="360" y="92" text-anchor="middle" font-family="Amiri, serif" font-size="44" fill="#f3e2b8">مسح الرأس</text>
-  <text x="360" y="134" text-anchor="middle" font-family="Amiri, serif" font-size="23" fill="#9aa79e">بماء جديد، من مقدمة الرأس إلى القفا ثم يرجع — مرة واحدة</text>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="262.7 128.0 303.1 674.1" preserveAspectRatio="xMidYMid meet">
+  <rect x="262.7" y="128.0" width="303.1" height="674.1" fill="#101722"/>
   <path d="M330 560 L318 780" stroke="#cfd8cd" stroke-width="26" stroke-linecap="round" fill="none"/>
   <path d="M390 560 L402 780" stroke="#cfd8cd" stroke-width="26" stroke-linecap="round" fill="none"/>
   <path d="M360 300 C300 310 288 400 292 470 C294 530 320 570 360 572 C400 570 426 530 428 470 C432 400 420 310 360 300 Z" fill="#1b2c25" stroke="#cfd8cd" stroke-width="6"/>
   <circle cx="360" cy="220" r="62" fill="#1b2c25" stroke="#cfd8cd" stroke-width="6"/>
 <path d="M292 330 C250 300 268 250 318 236" stroke="#cfd8cd" stroke-width="24" stroke-linecap="round" fill="none"/>
   <path d="M428 330 C470 300 452 250 402 236" stroke="#cfd8cd" stroke-width="24" stroke-linecap="round" fill="none"/>
-  <circle cx="320" cy="232" r="18" fill="#cfd8cd"/><circle cx="400" cy="232" r="18" fill="#cfd8cd"/><ellipse cx="360" cy="196" rx="72" ry="34" transform="rotate(0 360 196)" fill="#d9a84e" opacity="0.22"/><ellipse cx="360" cy="196" rx="72" ry="34" transform="rotate(0 360 196)" fill="none" stroke="#d9a84e" stroke-width="3" stroke-dasharray="8 7"/><path d="M560 150 C540 180 470 195 420 198" stroke="#d9a84e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M420 198 L412 174 L438 180 Z" fill="#d9a84e"/>  <text x="360" y="852" text-anchor="middle" font-family="Amiri, serif" font-size="18" fill="#7d8a81">المائدة ٦ · وصف وضوء النبي ﷺ في الصحيحين</text>
+  <circle cx="320" cy="232" r="18" fill="#cfd8cd"/><circle cx="400" cy="232" r="18" fill="#cfd8cd"/><ellipse cx="360" cy="196" rx="72" ry="34" transform="rotate(0 360 196)" fill="#d9a84e" opacity="0.22"/><ellipse cx="360" cy="196" rx="72" ry="34" transform="rotate(0 360 196)" fill="none" stroke="#d9a84e" stroke-width="3" stroke-dasharray="8 7"/><path d="M560 150 C540 180 470 195 420 198" stroke="#d9a84e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M420 198 L412 174 L438 180 Z" fill="#d9a84e"/>
 </svg>
