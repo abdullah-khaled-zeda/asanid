@@ -8,6 +8,31 @@ export { chainsPage, chainPage, narratorsPage, narratorPage, searchPage, verifyP
 export { prayerPage, networkPage, learnPage, quizPage, sourcesPage, ontologyPage, roadmapPage, reviewPage, afterRender } from "./views3.js";
 
 const W = (inner) => `<div class="wrap">${inner}</div>`;
+const IC = {
+  quran: '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5V20.5"/><path d="M8.5 8h7M8.5 11.5h7"/></svg>',
+  water: '<svg viewBox="0 0 24 24"><path d="M12 3s6 6.4 6 10.2A6 6 0 0 1 6 13.2C6 9.4 12 3 12 3z"/><path d="M9.5 13.5a2.6 2.6 0 0 0 2.5 2.6"/></svg>',
+  mosque: '<svg viewBox="0 0 24 24"><path d="M4 20V11a8 8 0 0 1 16 0v9"/><path d="M4 20h16"/><path d="M12 3v3"/><path d="M9 20v-4a3 3 0 0 1 6 0v4"/></svg>',
+  compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 10 10l-1.5 5.5L14 14z"/></svg>',
+  hands: '<svg viewBox="0 0 24 24"><path d="M8 21v-6l-2.5-3a1.6 1.6 0 0 1 2.4-2.1L10 12V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M13 11V6.5a1.5 1.5 0 0 1 3 0V13"/><path d="M16 13V9.5a1.5 1.5 0 0 1 3 0V16a5 5 0 0 1-5 5z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
+  beads: '<svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.6"/><circle cx="18.5" cy="7.5" r="1.6"/><circle cx="20" cy="14" r="1.6"/><circle cx="15" cy="19.5" r="1.6"/><circle cx="8.5" cy="19" r="1.6"/><circle cx="4.5" cy="13.5" r="1.6"/><circle cx="6" cy="7.5" r="1.6"/><path d="M12 4.5c3 1 5 3.4 5.6 6.2"/></svg>',
+  kaaba: '<svg viewBox="0 0 24 24"><path d="M12 3 20 7v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6.3-4.4 3.5 1.5 5.4-4.6-3.1-4.6 3.1 1.5-5.4L4.5 9.3 10.1 9z"/></svg>',
+  books: '<svg viewBox="0 0 24 24"><path d="M4 4h5v16H4z"/><path d="M11 4h4v16h-4z"/><path d="M17 5.5 21 4l3 15-4 1.5z" transform="translate(-1 0)"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9.5"/><path d="M7.5 12 5.6 13.9a3.4 3.4 0 0 0 4.8 4.8L12.3 17"/><path d="M16.5 12l1.9-1.9a3.4 3.4 0 0 0-4.8-4.8L11.7 7"/></svg>',
+  person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',
+  nodes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="4" r="1.8"/><circle cx="19" cy="16" r="1.8"/><circle cx="5" cy="16" r="1.8"/><path d="M12 6.2v3.6M13.8 13.4l3.7 1.9M10.2 13.4l-3.7 1.9"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  scroll: '<svg viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v13a2 2 0 0 0 2-2V6"/><path d="M6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13"/><path d="M8 8h7M8 12h7"/></svg>',
+  cap: '<svg viewBox="0 0 24 24"><path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6 11v4.5c0 1.6 2.7 3 6 3s6-1.4 6-3V11"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 4 21 19H3z"/><path d="M12 9.5v4.5M12 16.6v.6"/></svg>',
+  scales: '<svg viewBox="0 0 24 24"><path d="M12 4v16M7 20h10"/><path d="M4 8h16"/><path d="M4 8l-2 4h4z"/><path d="M20 8l-2 4h4z"/></svg>',
+  tag: '<svg viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'
+};
+
 export const notFound = () => W(`<h1>الصفحة غير موجودة</h1><p><a href="#/">الرجوع للرئيسية</a></p>`);
 
 /* ---------------- shared bits ---------------- */
@@ -78,32 +103,32 @@ export async function homePage() {
   const flags = S.flags.filter(f => f.status !== "closed").length;
   const SECTS = [
     { g: "العبادة", items: [
-      ["#/quran", "📖", "المصحف", "١١٤ سورة وتفسير الميسر"],
-      ["#/wudu", "💧", "الوضوء", "خطوات بالصور"],
-      ["#/salah", "🕌", "الصلاة", "خطوات بالصور"],
-      ["#/prayer", "🧭", "المواقيت والقبلة", "مواقيت اليوم"],
-      ["#/adhkar", "🤲", "الأذكار", "أذكار مأثورة"],
-      ["#/adhkar-am-pm", "🌅", "أذكار الصباح والمساء", "بعدّاد لكل ذكر"],
-      ["#/tasbih", "📿", "السبحة", "عدّاد تسبيح"],
-      ["#/arkan", "🕋", "أركان الإسلام", "الخمسة بأدلتها"],
-      ["#/asma", "✨", "أسماء الله الحسنى", "٩٩ اسمًا بمعانيها"]
+      ["#/quran", IC.quran, "المصحف", "١١٤ سورة وتفسير الميسر"],
+      ["#/wudu", IC.water, "الوضوء", "خطوات بالصور"],
+      ["#/salah", IC.mosque, "الصلاة", "خطوات بالصور"],
+      ["#/prayer", IC.compass, "المواقيت والقبلة", "مواقيت اليوم"],
+      ["#/adhkar", IC.hands, "الأذكار", "أذكار مأثورة"],
+      ["#/adhkar-am-pm", IC.sun, "أذكار الصباح والمساء", "بعدّاد لكل ذكر"],
+      ["#/tasbih", IC.beads, "السبحة", "عدّاد تسبيح"],
+      ["#/arkan", IC.kaaba, "أركان الإسلام", "الخمسة بأدلتها"],
+      ["#/asma", IC.star, "أسماء الله الحسنى", "٩٩ اسمًا بمعانيها"]
     ]},
     { g: "الحديث والعلم", items: [
-      ["#/books", "📚", "الكتب الستة", `${ar(t.hadiths)} حديث`],
-      ["#/chains", "🔗", "الأسانيد", `${ar(t.chains)} سند`],
-      ["#/narrators", "👤", "الرواة", `${ar(t.narrators)} راويًا`],
-      ["#/network", "🕸", "شبكة الرواة", "شيخ وتلميذ"],
-      ["#/verify", "✅", "تحقق من حديث", "من نص الحديث"],
-      ["#/search", "🔍", "البحث الشامل", "في النصوص والأسانيد"],
-      ["#/seerah", "📜", "السيرة النبوية", "خط زمني بمصادره"],
-      ["#/learn", "🎓", "تعلّم", "مصطلح الحديث"],
-      ["#/sources", "📑", "المصادر والمنهج", "كل مصدر وترخيصه"]
+      ["#/books", IC.books, "الكتب الستة", `${ar(t.hadiths)} حديث`],
+      ["#/chains", IC.link, "الأسانيد", `${ar(t.chains)} سند`],
+      ["#/narrators", IC.person, "الرواة", `${ar(t.narrators)} راويًا`],
+      ["#/network", IC.nodes, "شبكة الرواة", "شيخ وتلميذ"],
+      ["#/verify", IC.check, "تحقق من حديث", "من نص الحديث"],
+      ["#/search", IC.search, "البحث الشامل", "في النصوص والأسانيد"],
+      ["#/seerah", IC.scroll, "السيرة النبوية", "خط زمني بمصادره"],
+      ["#/learn", IC.cap, "تعلّم", "مصطلح الحديث"],
+      ["#/sources", IC.list, "المصادر والمنهج", "كل مصدر وترخيصه"]
     ]},
     { g: "قريبًا", items: [
-      ["#/fiqh", "⚖️", "الفقه", "أبواب من المصدر"],
-      ["#/kunyas", "🏷", "الكنيات والألقاب", "الأسماء الغامضة"],
-      ["#/hijri", "🗓", "التقويم الهجري", "المناسبات الجاية"],
-      ["#/weak", "⚠️", "الضعيف والموضوع", "أحكام المصدر"]
+      ["#/fiqh", IC.scales, "الفقه", "أبواب من المصدر"],
+      ["#/kunyas", IC.tag, "الكنيات والألقاب", "الأسماء الغامضة"],
+      ["#/hijri", IC.calendar, "التقويم الهجري", "المناسبات الجاية"],
+      ["#/weak", IC.warn, "الضعيف والموضوع", "أحكام المصدر"]
     ]}
   ];
   const sectHTML = SECTS.map(sec => `

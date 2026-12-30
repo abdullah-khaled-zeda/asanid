@@ -228,13 +228,15 @@ export async function searchPage({ q }) {
   const query = q.get("q") || "";
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / بحث</div>
-    <h1>بحث في نصوص الكتب الستة</h1>
+    <h1>بحث شامل</h1>
+    <p class="lead">بحث واحد في نصوص الكتب الستة، وكمان في آيات المصحف، والأذكار، وأسماء الله الحسنى. النتائج بتظهر كلها تحت.</p>
     <div class="searchbar"><input id="s-q" type="search" value="${esc(query)}" placeholder="اكتب كلمة أو جملة…"><button class="btn primary" id="s-go">ابحث</button></div>
     <div class="filters">
       <select id="s-book"><option value="">كل الكتب</option>${meta().books.map(b => `<option value="${b.key}">${esc(b.name)}</option>`).join("")}</select>
       <span class="small muted" style="align-self:center">البحث في نص الحديث، مش في السند.</span>
     </div>
-    <div id="s-res"></div>`);
+    <div id="s-res"></div>
+    <div id="s-more"></div>`);
 }
 
 /* ---------------- verify ---------------- */

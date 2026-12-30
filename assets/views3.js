@@ -407,6 +407,42 @@ export async function reviewPage({ app }) {
 }
 
 /* ---------------- after render wiring ---------------- */
+// بحث موحّد: نفس البحث على المصحف والأذكار والأسماء الحسنى
+let __quran = null, __adhkar = null, __asma = null;
+function nrm(s) {
+  return String(s).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+    .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[^\u0621-\u064A\u0660-\u0669 ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+async function otherHits(v) {
+  const needle = nrm(v);
+  if (needle.length < 3) return "";
+  try {
+    if (!__quran) __quran = await (await fetch("data/quran/quran.json")).json();
+    if (!__adhkar) __adhkar = await (await fetch("data/adhkar_am_pm.json")).json();
+    if (!__asma) __asma = await (await fetch("data/asma.json")).json();
+  } catch (_) { return ""; }
+  const ay = [];
+  for (const s of __quran) {
+    for (let i = 0; i < s.ayahs.length; i++) {
+      if (nrm(s.ayahs[i]).includes(needle)) { ay.push({ s: s.n, name: s.name, a: i + 1, t: s.ayahs[i] }); if (ay.length >= 20) break; }
+    }
+    if (ay.length >= 20) break;
+  }
+  const dh = (__adhkar || []).filter(x => nrm(x.c || "").includes(needle) || nrm(x.f || "").includes(needle)).slice(0, 10);
+  const nm = (__asma || []).filter(x => nrm(x.n || "").includes(needle) || nrm(x.m || "").includes(needle)).slice(0, 10);
+  const blocks = [];
+  if (ay.length) blocks.push(`<div class="section-head"><h2>آيات (${ar(ay.length)})</h2><a class="small" href="#/quran">المصحف</a></div>
+    <div class="rowlist">${ay.map(x => `<a href="#/surah/${x.s}"><div class="r1 qhit-t">${esc(x.t.slice(0, 160))}…</div>
+      <div class="r2">${esc(x.name)} · الآية ${ar(x.a)}</div></a>`).join("")}</div>`);
+  if (dh.length) blocks.push(`<div class="section-head"><h2>أذكار (${ar(dh.length)})</h2><a class="small" href="#/adhkar-am-pm">أذكار الصباح والمساء</a></div>
+    <div class="rowlist">${dh.map(x => `<a href="#/adhkar-am-pm"><div class="r1">${esc((x.c || "").slice(0, 140))}…</div>
+      <div class="r2">${esc(x.s || "")}</div></a>`).join("")}</div>`);
+  if (nm.length) blocks.push(`<div class="section-head"><h2>أسماء الله الحسنى (${ar(nm.length)})</h2><a class="small" href="#/asma">الأسماء</a></div>
+    <div class="rowlist">${nm.map(x => `<a href="#/asma"><div class="r1">${esc(x.n || "")}</div><div class="r2">${esc((x.m || "").slice(0, 120))}</div></a>`).join("")}</div>`);
+  return blocks.length ? blocks.join("") : `<div class="note">مفيش نتايج في المصحف ولا الأذكار ولا الأسماء.</div>`;
+}
+
 function wireNetLevel(app) {
   const panel = app.querySelector("#net-panel"), seg = app.querySelector("#net-level");
   if (!panel || !seg) return;
@@ -476,6 +512,7 @@ export async function afterRender({ parts, q, app }) {
     });
   }
   if (main === "search") {
+    const more = app.querySelector("#s-more");
     const input = app.querySelector("#s-q"), res = app.querySelector("#s-res"), bk = app.querySelector("#s-book");
     const run = async () => {
       const v = input.value.trim(); if (!v) return;
@@ -494,9 +531,13 @@ export async function afterRender({ parts, q, app }) {
         if (rec && a) a.innerHTML = `<span class="numtag">${ar(h.idx + 1)}</span>${esc(rec.item.t.slice(0, 150))}… <span class="small muted">${esc(bk.value ? "" : bookByKey(h.book).name)}</span>`;
       }
     };
-    app.querySelector("#s-go").addEventListener("click", run);
-    input.addEventListener("keydown", e => { if (e.key === "Enter") run(); });
-    if (q.get("q")) { input.value = q.get("q"); run(); }
+    const runAll = async () => {
+      await run();
+      if (more) { more.innerHTML = `<p class="small muted">بيدوّر في المصحف والأذكار والأسماء…</p>`; more.innerHTML = await otherHits(input.value.trim()); }
+    };
+    app.querySelector("#s-go").addEventListener("click", runAll);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") runAll(); });
+    if (q.get("q")) { input.value = q.get("q"); runAll(); }
   }
   if (main === "verify") {
     const ta = app.querySelector("#v-text"), res = app.querySelector("#v-res");
