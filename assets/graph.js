@@ -234,6 +234,19 @@ export async function drawRadialGraph(app, opts) {
   }
 
   // ----- names on the graph -----
+  // a few entries in the source are recorded only as a relation ("أبيه", "جده"),
+  // so the label falls back to the first words of the full recorded name
+  const RELATION = new Set(["أبيه", "أبي", "جده", "جده.", "ابنه", "عمه", "أمه", "جدهـ"]);
+  function labelOf(p) {
+    if (!p) return "";
+    let s = (p[6] || p[0] || "").trim();
+    if (RELATION.has(s)) {
+      const full = (p[0] || "").trim().split(/\s+/).slice(0, 3).join(" ");
+      if (full && full.length > s.length) s = full;
+    }
+    return s.replace(/\s+(بن|ابن|بنت|ابنة)$/, "").trim();
+  }
+
   const widthCache = new Map();
   function metrics(txt, font) {
     const k = font + "|" + txt;
@@ -288,7 +301,7 @@ export async function drawRadialGraph(app, opts) {
       if (!state.visible.has(n.band)) continue;
       const p = idx[String(n.pid)];
       if (!p) continue;
-      const name = (p[6] || p[0] || "").trim();
+      const name = labelOf(p);
       if (name.length < 2) continue;
       const [x, y] = pos(n);
       if (x < -60 || y < -60 || x > w + 60 || y > h + 60) continue;
@@ -434,7 +447,7 @@ export async function drawRadialGraph(app, opts) {
   }
 
   // the card that opens when a narrator is tapped
-  function nameOf(pid) { const p = idx[String(pid)]; return p ? (p[6] || p[0] || "") : ""; }
+  function nameOf(pid) { return labelOf(idx[String(pid)]); }
 
   function recenter(pid) {
     const nd = byId.get(pid);
@@ -468,7 +481,7 @@ export async function drawRadialGraph(app, opts) {
     const ups = (studentOf.get(pid) || []).length, downs = (teacherOf.get(pid) || []).length;
     box.innerHTML = `
       <button class="np-x" aria-label="إغلاق">×</button>
-      <a class="np-name" href="#/narrator/${pid}">${p[6] || p[0]}</a>
+      <a class="np-name" href="#/narrator/${pid}">${labelOf(p)}</a>
       <div class="np-meta"><span class="np-dot" style="background:${band.color}"></span>${band.name}${p[1] ? " · ت " + ar(p[1]) + "هـ" : ""}</div>
       <div class="np-nums"><span>${ar(pos)} موضعًا</span><span>${ar(ups)} شيخًا</span><span>${ar(downs)} تلميذًا</span></div>
       <div class="np-sec">شيوخه — روى عنهم</div>
