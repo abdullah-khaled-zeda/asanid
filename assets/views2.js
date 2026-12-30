@@ -24,7 +24,7 @@ export async function chainsPage({ q }) {
   return W(`
     <div class="crumbs"><a href="#/">الرئيسية</a> / تصفح بالسند</div>
     <h1>تصفح بالسند</h1>
-    <p class="lead">الأسانيد مجموعة بمعرّفات الرواة: السندان اللذان رجالهما نفس الأشخاص — ولو اختلفت صيغة الاسم — يُجمعان في سند واحد. الحلقة التي لم يُحسم اسمها تُحفظ كموضع فاضي، فسندان فيهم نفس المواضع غير المحسومة بس هما اللي بيتطابقوا.</p>
+    <p class="lead">الأسانيد مجموعة بمعرّفات الرواة: السندان اللذان رجالهما نفس الأشخاص — ولو اختلفت صيغة الاسم — يُجمعان في سند واحد. الحلقة التي لم يُحسم اسمها تُحفظ كموضع فاضٍ، والسندان اللذان فيهما المواضع غير المحسومة نفسها هما اللذان يتطابقان.</p>
     <div class="filters"><select id="chain-book">${opts}</select>
       <span class="chip">${ar(chains.length)} سند في ${esc(b.name)}</span></div>
     <div class="rowlist">${rows}</div>
@@ -147,7 +147,7 @@ export async function narratorPage({ parts, app }) {
     if (fb) fb.addEventListener("click", () => {
       const slot = app.querySelector("#flag-slot");
       slot.innerHTML = `<div class="flagbox"><h3>وقفة على ترجمة الراوي</h3>
-        <textarea id="fn-note" placeholder="مثال: الكنية في السند مش مطابقة لترجمته"></textarea>
+        <textarea id="fn-note" placeholder="مثال: الكنية في السند غير مطابقة لترجمته"></textarea>
         <button class="btn primary" id="fn-save" style="margin-top:8px">حفظ</button></div>`;
       slot.querySelector("#fn-save").addEventListener("click", () => {
         const note = slot.querySelector("#fn-note").value.trim();

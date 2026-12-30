@@ -413,7 +413,7 @@ export function showFlagForm(app, key, num) {
   const slot = app.querySelector("#flag-slot");
   slot.innerHTML = `<div class="flagbox">
     <h3 style="margin-bottom:8px">وقفة على الحديث</h3>
-    <p class="small muted">بتتسجل باسمك ووقتها ومكانها في الصفحة، والمراجعة بتفضل شايفها بعد أي تعديل.</p>
+    <p class="small muted">تُسجَّل باسمك ووقتها ومكانها في الصفحة، وتبقى المراجعة ظاهرة بعد أي تعديل.</p>
     <label class="small muted">الملاحظة</label>
     <textarea id="fl-note" placeholder="مثال: اسم الراوي في السند الثاني مختلف عن الترجمة"></textarea>
     <div style="display:flex;gap:8px;margin-top:10px">

@@ -737,7 +737,7 @@ export async function drawRadialGraph(app, opts) {
       for (const n of nodes) { const b = reliab ? reliab[String(n.pid)] : 4; counts[b == null ? 4 : b] = (counts[b == null ? 4 : b] || 0) + 1; }
       lg.innerHTML = RELIAB.map(r => `<div class="lrow"><span class="swatch" style="background:${r.color}"></span>${r.name}
         <span class="small muted">(${ar(counts[r.id] || 0)})</span></div>`).join("") +
-        `<p class="small muted" style="margin:6px 0 0">التوثيق من ألفاظ تقريب التهذيب لابن حجر كما هي في البيانات، والموقع ناقل مش حاكم.</p>`;
+        `<p class="small muted" style="margin:6px 0 0">التوثيق من ألفاظ تقريب التهذيب لابن حجر كما هي في البيانات، والموقع ناقل لا حاكم.</p>`;
     } else {
       lg.innerHTML = BANDS.map(b => `<button class="lrow" data-band="${b.id}">
         <span class="swatch" style="background:${b.color}"></span>${b.name}</button>`).join("") +

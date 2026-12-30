@@ -18,7 +18,7 @@ export async function kunyasPage() {
     <h1>الكنيات والألقاب</h1>
     <p class="lead">${ar(t.narrators)} راويًا في الشبكة، منهم ${ar(t.withKunya)} (${pct(t.withKunya, t.narrators)}٪) اسمهم فيه كنية، و${ar(t.distinct)} كنية مختلفة. والكنية لوحدها ما بتحددش شخصًا: ${ar(t.shared)} كنية يشترك فيها أكتر من راوٍ، و${ar(t.sharedNarrators)} راويًا داخلين في الاشتراك ده.</p>
     <div class="note"><b>القاعدة:</b> الكنية المجردة زي «أبو حفص» غامضة فعلًا، وما بتتحسمش بالاسم لوحدها أبدًا. الربط بيبدأ من البيانات: أطول صيغة معروفة للراوي الأول، ولو فيه أكتر من احتمال بتفضل «غير محسومة» ومش مربوطة. وفي البيانات ${ar(t.unresolvedLinks)} حلقة سند باسم ما اتحسمش لراوي واحد، معروضة بنصها ومكتوب عليها إنها غير محسومة.</div>
-    <div class="section-head"><h2>أكتر الكنيات اشتراكًا</h2><span class="small muted">${ar(d.top.length)} كنية من ${ar(t.shared)}</span></div>
+    <div class="section-head"><h2>أكثر الكنيات اشتراكًا</h2><span class="small muted">${ar(d.top.length)} كنية من ${ar(t.shared)}</span></div>
     <div class="k-wrap">
       <table class="data k-table">
         <thead><tr><th>#</th><th>الكنية</th><th>كم راويًا</th><th>نماذج من الأسماء الكاملة (ناس مختلفين)</th></tr></thead>
