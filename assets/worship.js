@@ -298,3 +298,30 @@ export async function adhkarPage({ app }) {
   }, 0);
   return html;
 }
+
+/* ---------------- أسماء الله الحسنى ---------------- */
+export async function asmaPage({ app }) {
+  const list = await (await fetch("data/asma.json")).json();
+  const html = W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / أسماء الله الحسنى</div>
+    <h1>أسماء الله الحسنى</h1>
+    <p class="lead">${ar(list.length)} اسمًا، مع معنى كل اسم وشرحه. القائمة والمعاني من مصدر منشور بترخيص MIT (بيانات سعيد القحطاني، مستودع rn0x/Names_Of_Allah_Json)، منقولة كما هي بدون تعديل.</p>
+    <div class="filters" style="margin-top:10px"><input id="as-input" type="search" placeholder="ابحث عن اسم أو معنى" style="flex:1;min-width:220px"></div>
+    <div class="asma" id="as-list">
+      ${list.map(a => `<section class="asm" data-k="${esc((a.n + " " + a.m).toLowerCase())}">
+        <h3><span class="asm-i">${ar(a.i)}</span> ${esc(a.n)}</h3>
+        <p class="asm-m">${esc(a.m)}</p>
+        <details><summary>الشرح</summary><p class="asm-e">${esc(a.e)}</p></details>
+      </section>`).join("")}
+    </div>
+    <p class="small muted" style="margin-top:14px">المصدر: <a href="https://github.com/rn0x/Names_Of_Allah_Json" target="_blank" rel="noopener">rn0x/Names_Of_Allah_Json</a> — ترخيص MIT، مأخوذ من «أسماء الله الحسنى» لسعيد بن علي بن وهف القحطاني. النقل حرفي، والموقع ناقل مش مؤلف.</p>`);
+  setTimeout(() => {
+    const inp = app.querySelector("#as-input");
+    if (!inp) return;
+    inp.oninput = () => {
+      const t = inp.value.trim().toLowerCase();
+      app.querySelectorAll(".asm").forEach(s => { s.hidden = t.length > 1 && !s.dataset.k.includes(t); });
+    };
+  }, 0);
+  return html;
+}
