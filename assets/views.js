@@ -51,7 +51,7 @@ export function narrSpan(idx, pid, raw, cands) {
   }
   const p = idx[pid] || ["؟", null, null, 0, null, 0, "؟"];
   const cls = p[5] || 0;
-  const label = raw ? chainName(raw) : shortName(p[0]);
+  const label = raw && !raw.includes("\uFFFD") ? chainName(raw) : shortName(p[0]);
   return `<span class="narr n${cls}" data-pid="${pid}" role="link" tabindex="0">${esc(label)}</span>`;
 }
 

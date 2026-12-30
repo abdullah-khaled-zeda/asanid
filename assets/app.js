@@ -46,11 +46,14 @@ export async function hadithRecord(bookKey, num) {
   const ix = list.findIndex(x => x.n === num);
   if (ix < 0) return null;
   const ci = Math.floor(ix / b.chunk);
-  const [chunk, chains] = await Promise.all([
+  const [chunk, chains, fixes] = await Promise.all([
     getJSON(`books/${bookKey}/c${String(ci).padStart(3, "0")}.json`),
-    getJSON(`books/${bookKey}/s${String(ci).padStart(3, "0")}.json`)
+    getJSON(`books/${bookKey}/s${String(ci).padStart(3, "0")}.json`),
+    getJSON("fixes.json").catch(() => null)
   ]);
-  return { book: b, item: chunk[ix % b.chunk], chains: chains[ix % b.chunk] || [], ix, list };
+  const raw = chunk[ix % b.chunk];
+  const fixed = fixes && fixes[bookKey] && raw ? fixes[bookKey][String(raw.n)] : null;
+  return { book: b, item: fixed ? { ...raw, t: fixed } : raw, chains: chains[ix % b.chunk] || [], ix, list };
 }
 
 export async function personIndex() {
