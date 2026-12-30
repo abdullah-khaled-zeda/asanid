@@ -6,6 +6,7 @@ import * as SR from "./seerah.js";
 import * as HZ from "./hijri.js";
 import * as WK from "./weak.js";
 import * as FQ from "./fiqh.js";
+import * as KN from "./kunyas.js";
 
 export const CONFIG = {
   PUBLIC: false,                 // false = review build: passphrase gate + noindex
@@ -180,7 +181,7 @@ const ROUTES = [
   [["prayer"], V.prayerPage], [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
   [["quran"], Q.quranPage], [["surah", ":n"], Q.surahPage],
   [["wudu"], WP.wuduPage], [["salah"], WP.salahPage], [["tasbih"], WP.tasbihPage], [["arkan"], WP.arkanPage], [["adhkar"], WP.adhkarPage], [["adhkar-am-pm"], WP.adhkarDailyPage], [["asma"], WP.asmaPage],
-  [["seerah"], SR.seerahPage], [["hijri"], HZ.hijriPage], [["weak"], WK.weakPage], [["fiqh"], FQ.fiqhPage], [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
+  [["seerah"], SR.seerahPage], [["hijri"], HZ.hijriPage], [["weak"], WK.weakPage], [["fiqh"], FQ.fiqhPage], [["kunyas"], KN.kunyasPage], [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
 ];
 
 export async function route() {

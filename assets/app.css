@@ -623,3 +623,13 @@ table.data td{border-bottom-color:rgba(212,175,55,.14)}
 .fq-b{color:var(--muted);font-size:12.5px}
 .fq-name{color:#c8d2e2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fq-c{color:var(--gold);font-size:12.5px}
+
+/* ---------- kunyas ---------- */
+.k-wrap{overflow-x:auto;border:1px solid rgba(212,175,55,.2);border-radius:var(--r);background:var(--paper2)}
+.k-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.k-table th,.k-table td{padding:9px 10px;border-bottom:1px solid rgba(212,175,55,.12);text-align:right;vertical-align:top}
+.k-table th{color:var(--goldtxt);font-weight:700;font-size:12.5px;white-space:nowrap}
+.k-idx{color:var(--muted);width:34px}
+.k-name{color:var(--gold);white-space:nowrap}
+.k-n{color:#e8ecf3;white-space:nowrap}
+.k-s{color:#b9c3d3;font-size:12.5px;line-height:1.7}
