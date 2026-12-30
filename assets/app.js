@@ -9,7 +9,7 @@ import * as FQ from "./fiqh.js";
 import * as KN from "./kunyas.js";
 
 export const CONFIG = {
-  PUBLIC: false,                 // false = review build: passphrase gate + noindex
+  PUBLIC: true,                  // open site: no gate, indexed
   PASS_SHA: "03d864d7a4e2ce26c75e61bca6f41e66319162b26ac62925a61a0d4d0b01968e",
   PASS_HINT: "كلمة الدخول عند صاحب الموقع"
 };
@@ -243,7 +243,7 @@ async function boot() {
   $("#scrim").addEventListener("click", closeLegend);
   $("#gate-btn").addEventListener("click", gateSubmit);
   $("#gate-input").addEventListener("keydown", e => { if (e.key === "Enter") gateSubmit(); });
-  $("#ribbon").hidden = CONFIG.PUBLIC;
+  const rb = $("#ribbon"); if (rb) rb.hidden = CONFIG.PUBLIC;
   const ok = await gateCheck();
   window.addEventListener("hashchange", route);
   if (ok) route();
