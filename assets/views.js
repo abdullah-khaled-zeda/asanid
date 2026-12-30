@@ -215,8 +215,14 @@ export async function hadithPage({ parts, app }) {
   const attempted = S.attempts[ak];
   const research = S.mode === "research";
   const sections = await getJSON(`books/${key}/sections.json`);
+  let pageRef = null;
+  try {
+    const pg = await getJSON("pages.json");
+    if (pg[key] && pg[key].pages && pg[key].pages[num]) pageRef = { page: pg[key].pages[num], ed: pg[key].book };
+  } catch (e) { pageRef = null; }
   const secTitle = (sections.find(s => s[0] === item.s) || [])[1] || "";
   const isLatin = /[A-Za-z]/.test(secTitle || "");
+  const edLine = pageRef ? `${esc(pageRef.ed.name)} — ${esc(pageRef.ed.dar)}، الطبعة ${esc(pageRef.ed.tabaa)}، ص ${ar(pageRef.page)}` : "";
   const refLine = `${book.name}${secTitle ? " — " + secTitle + (isLatin ? " (اسم الباب كما في المصدر)" : "") : ""} — حديث ${ar(num)}`;
   const bodyHTML = chains.length && chains[0].l ? inlineChainHTML(item.t, chains[0].l, idx) : esc(item.t);
   const summary = `
@@ -250,7 +256,7 @@ export async function hadithPage({ parts, app }) {
       </div>
     </div>
     <div class="hadith-body" id="hadith-text">${bodyHTML}</div>
-    <div class="ref-line">${esc(refLine)} <span class="badge">المصدر: isnady-data (Unlicense)</span></div>
+    <div class="ref-line">${esc(refLine)} <span class="badge">المصدر: isnady-data (Unlicense)</span>${edLine ? ` <span class="badge">${edLine}</span>` : ""}</div>
     <div class="tabs" id="tabs">
       <button data-tab="isnad" class="on">الأسانيد (${ar(chains.length)})</button>
       <button data-tab="hukm">الحكم والخلاصة</button>
@@ -269,7 +275,7 @@ export async function hadithPage({ parts, app }) {
           <dt>رقم الحديث</dt><dd>${ar(num)}</dd>
           <dt>المصدر الرقمي</dt><dd>isnady-data — ${esc(book.name)} (Unlicense)</dd>
           <dt>التراجم</dt><dd>تقريب التهذيب لابن حجر العسقلاني</dd>
-          <dt>الجزء والصفحة</dt><dd>غير متوفرين في المصدر الرقمي</dd>
+          <dt>الطبعة والصفحة</dt><dd>${edLine ? edLine : "غير معروفة لهذا الحديث — المطابقة مع طبعة مطبوعة ما اتأكدتش، فما بنعرضش رقمًا"}</dd>
         </dl>
         <p class="small muted" style="margin-top:12px">النص منقول كما هو. أي فراغ في البيانات معلن في <a href="#/sources">صفحة المصادر</a>.</p>
       </div>
