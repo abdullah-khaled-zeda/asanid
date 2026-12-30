@@ -247,3 +247,54 @@ export async function arkanPage() {
     </section>`).join("")}
     <p class="small muted" style="margin-top:14px">الموقع ناقل: الآيات من المصحف كما هي، والأحاديث بأرقامها في الكتب الستة عندنا، والأرقام الفقهية معلَّمة بمصدرها. ما بنحكمش في مسائل الخلاف من عندنا.</p>`);
 }
+
+/* ---------------- الأذكار ---------------- */
+const ADHKAR_ITEMS = [
+  { id: "subhan100", text: "سبحان الله وبحمده", target: 100, src: ["bukhari", 6405, "صحيح البخاري ٦٤٠٥"],
+    why: "«من قال سبحان الله وبحمده في يوم مئة مرة حُطَّت خطاياه وإن كانت مثل زبد البحر»" },
+  { id: "tahlil100", text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير", target: 100, src: ["muslim", 6842, "صحيح مسلم ٦٨٤٢"],
+    why: "«كانت له عدل عشر رقاب، وكُتبت له مئة حسنة، ومُحيت عنه مئة سيئة»" },
+  { id: "subhan_azim", text: "سبحان الله العظيم، سبحان الله وبحمده", target: 0, src: ["bukhari", 6406, "صحيح البخاري ٦٤٠٦"],
+    why: "«كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن»" },
+  { id: "istighfar", text: "أستغفر الله وأتوب إليه", target: 70, src: ["bukhari", 6307, "صحيح البخاري ٦٣٠٧"],
+    why: "«والله إني لأستغفر الله وأتوب إليه في اليوم أكثر من سبعين مرة»" }
+];
+const AKEY = "asanid.adhkar";
+
+export async function adhkarPage({ app }) {
+  const st = Object.assign({}, JSON.parse(localStorage.getItem(AKEY) || "{}"));
+  const save = () => localStorage.setItem(AKEY, JSON.stringify(st));
+  const html = W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / الأذكار</div>
+    <h1>الأذكار</h1>
+    <p class="lead">أذكار بعدّادها، وكل ذكر تحته نصّه من الحديث نفسه ورابط للحديث في الكتاب. العدّ محفوظ على جهازك.</p>
+    <div class="adhkar">
+      ${ADHKAR_ITEMS.map(it => `<section class="adh" data-id="${it.id}">
+        <p class="adh-text">${esc(it.text)}</p>
+        <p class="small muted">${esc(it.why)}</p>
+        <div class="adh-row">
+          <button class="adh-btn" data-id="${it.id}">عدّ <b class="adh-n">${st[it.id] || 0}</b>${it.target ? " / " + it.target : ""}</button>
+          <button class="btn ghost sm adh-reset" data-id="${it.id}">تصفير</button>
+          ${hadith(it.src[0], it.src[1], it.src[2])}
+        </div>
+      </section>`).join("")}
+    </div>
+    <p class="small muted" style="margin-top:14px">الأذكار هنا هي اللي ألفاظها وأعدادها مسجَّلة نصًّا في أحاديث كتبنا. أذكار الصباح والمساء كاملة تُطلب من مصادرها، وما زوّدتش أذكارًا من غير سند.</p>`);
+  setTimeout(() => {
+    app.querySelectorAll(".adh-btn").forEach(b => b.onclick = () => {
+      const id = b.dataset.id, it = ADHKAR_ITEMS.find(x => x.id === id);
+      st[id] = (st[id] || 0) + 1;
+      if (it.target && st[id] >= it.target) st[id] = 0;
+      b.querySelector(".adh-n").textContent = st[id];
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+      save();
+    });
+    app.querySelectorAll(".adh-reset").forEach(b => b.onclick = () => {
+      st[b.dataset.id] = 0;
+      const n = app.querySelector(`.adh-btn[data-id="${b.dataset.id}"] .adh-n`);
+      if (n) n.textContent = "0";
+      save();
+    });
+  }, 0);
+  return html;
+}
