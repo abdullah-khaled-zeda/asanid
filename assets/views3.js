@@ -22,6 +22,116 @@ export async function networkPage() {
     <p class="small muted" style="margin-top:10px">اضغط أي نقطة تفتح ترجمة الراوي. حجم النقطة بعدد صلاته، ولونها من قول الناقد فيه.</p>`);
 }
 
+/* ---------------- prayer & qibla ---------------- */
+export async function prayerPage({ app }) {
+  const P = await import("./prayer.js");
+  const saved = JSON.parse(localStorage.getItem("asanid.loc") || "null") || { name: "القاهرة", lat: 30.0444, lng: 31.2357, tz: 2 };
+  const method = localStorage.getItem("asanid.method") || "egypt";
+  const opts = P.CITIES.map(c => `<option value="${c[0]}" ${c[0] === saved.name ? "selected" : ""}>${c[0]}</option>`).join("");
+  const meth = Object.entries(P.METHODS).map(([k, m]) => `<option value="${k}" ${k === method ? "selected" : ""}>${m.name}</option>`).join("");
+  setTimeout(() => wirePrayer(app, P), 0);
+  return W(`
+    <div class="crumbs"><a href="#/">الرئيسية</a> / الصلاة والقبلة</div>
+    <h1>مواقيت الصلاة والقبلة</h1>
+    <p class="lead">الحساب بيتم على جهازك من إحداثيات المكان، بدون أي طلب لخدمة خارجية وبدون تتبع. المواقيت تقديرية فلكية، والمعتمد في المسجد.</p>
+    <div class="filters">
+      <select id="pr-city">${opts}</select>
+      <select id="pr-method">${meth}</select>
+      <button class="btn" id="pr-geo">استخدم موقعي</button>
+      <button class="btn ghost" id="pr-adhan">تنبيه الأذان</button>
+    </div>
+    <div class="grid two" style="margin-top:10px">
+      <div class="card"><h3>مواقيت اليوم</h3>
+        <p class="small muted" id="pr-place"></p>
+        <table class="data"><tbody id="pr-times"></tbody></table>
+        <p class="small" id="pr-next" style="margin-top:10px"></p>
+      </div>
+      <div class="card"><h3>القبلة</h3>
+        <p>اتجاه القبلة من مكانك: <b id="pr-qibla">—</b> من الشمال.</p>
+        <canvas id="pr-compass" width="260" height="260" style="max-width:100%"></canvas>
+        <p class="small muted" id="pr-compass-note"></p>
+      </div>
+    </div>
+    <p class="small muted" style="margin-top:14px">المواقيت محسوبة بمعادلات فلكية معتمدة (زوال الشمس، ارتفاعها، زوايا الفجر والعشاء). اتأكدنا من الحساب بمقارنته بمواقيت مرجعية لنفس اليوم قبل النشر.</p>`);
+}
+
+function wirePrayer(app, P) {
+  const state = JSON.parse(localStorage.getItem("asanid.loc") || "null") || { name: "القاهرة", lat: 30.0444, lng: 31.2357, tz: 2 };
+  let method = localStorage.getItem("asanid.method") || "egypt";
+  const draw = () => {
+    const now = new Date();
+    const t = P.prayerTimes({ lat: state.lat, lng: state.lng, tz: state.tz, date: now, method });
+    const names = [["fajr", "الفجر"], ["sunrise", "الشروق"], ["dhuhr", "الظهر"], ["asr", "العصر"], ["maghrib", "المغرب"], ["isha", "العشاء"]];
+    app.querySelector("#pr-place").textContent = `${state.name} — ${state.lat.toFixed(3)}، ${state.lng.toFixed(3)}`;
+    app.querySelector("#pr-times").innerHTML = names.map(([k, n]) =>
+      `<tr><td>${n}</td><td><b>${P.fmtTime(t[k])}</b></td></tr>`).join("");
+    const hours = now.getHours() + now.getMinutes() / 60 + state.tz - (-now.getTimezoneOffset() / 60);
+    const order = [["fajr", "الفجر"], ["dhuhr", "الظهر"], ["asr", "العصر"], ["maghrib", "المغرب"], ["isha", "العشاء"]];
+    let next = null;
+    for (const [k, n] of order) {
+      const h = ((t[k] % 24) + 24) % 24;
+      if (h > hours) { next = [n, h - hours]; break; }
+    }
+    if (!next) next = ["الفجر", 24 - hours + ((t.fajr % 24) + 24) % 24];
+    const hh = Math.floor(next[1]), mm = Math.round((next[1] - hh) * 60);
+    app.querySelector("#pr-next").innerHTML = `الصلاة الجاية: <b>${next[0]}</b> بعد ${hh} ساعة و${mm} دقيقة.`;
+    // qibla
+    const q = P.qiblaBearing(state.lat, state.lng);
+    app.querySelector("#pr-qibla").textContent = q.toFixed(1) + "°";
+    const cv = app.querySelector("#pr-compass"), g = cv.getContext("2d");
+    g.clearRect(0, 0, 260, 260); g.translate(130, 130);
+    g.strokeStyle = "#d9cfb8"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 110, 0, 6.2832); g.stroke();
+    ["ش", "ق", "ج", "غ"].forEach((lab, i) => {
+      const a = (i * 90 - 90) * Math.PI / 180;
+      g.fillStyle = "#6d6559"; g.font = "14px 'Noto Naskh Arabic', sans-serif"; g.textAlign = "center";
+      g.fillText(lab, Math.cos(a) * 92, Math.sin(a) * 92 + 5);
+    });
+    const ang = (q - 90) * Math.PI / 180;
+    g.strokeStyle = "#0f3d2e"; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 0);
+    g.lineTo(Math.cos(ang) * 96, Math.sin(ang) * 96); g.stroke();
+    g.fillStyle = "#a67c34"; g.beginPath(); g.arc(Math.cos(ang) * 96, Math.sin(ang) * 96, 7, 0, 6.2832); g.fill();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    app.querySelector("#pr-compass-note").textContent = "السهم الذهبي هو اتجاه القبلة. على الموبايل استخدم تطبيق البوصلة مع تعويض الانحراف المغناطيسي.";
+  };
+  draw();
+  app.querySelector("#pr-city").addEventListener("change", e => {
+    const c = P.CITIES.find(x => x[0] === e.target.value);
+    const tz = Math.round(c[2] / 15);
+    Object.assign(state, { name: c[0], lat: c[1], lng: c[2], tz });
+    localStorage.setItem("asanid.loc", JSON.stringify(state));
+    draw();
+  });
+  app.querySelector("#pr-method").addEventListener("change", e => {
+    method = e.target.value; localStorage.setItem("asanid.method", method); draw();
+  });
+  app.querySelector("#pr-geo").addEventListener("click", () => {
+    if (!navigator.geolocation) return toast("المتصفح ما بيدعمش تحديد الموقع");
+    navigator.geolocation.getCurrentPosition(pos => {
+      Object.assign(state, { name: "موقعي", lat: pos.coords.latitude, lng: pos.coords.longitude, tz: -new Date().getTimezoneOffset() / 60 });
+      localStorage.setItem("asanid.loc", JSON.stringify(state));
+      draw(); toast("اتحدد الموقع على جهازك بس، مفيش حاجة اتبعتت لأي جهة");
+    }, () => toast("ما قدرناش ناخد الموقع"), { enableHighAccuracy: false, timeout: 8000 });
+  });
+  app.querySelector("#pr-adhan").addEventListener("click", async () => {
+    if (!("Notification" in window)) return toast("المتصفح ما بيدعمش التنبيهات");
+    const p = await Notification.requestPermission();
+    if (p !== "granted") return toast("التنبيهات مرفوضة من المتصفح");
+    const t = P.prayerTimes({ lat: state.lat, lng: state.lng, tz: state.tz, date: new Date(), method });
+    const now = new Date();
+    const hours = now.getHours() + now.getMinutes() / 60;
+    for (const [k, n] of [["fajr", "الفجر"], ["dhuhr", "الظهر"], ["asr", "العصر"], ["maghrib", "المغرب"], ["isha", "العشاء"]]) {
+      const h = ((t[k] % 24) + 24) % 24;
+      if (h > hours) {
+        const ms = (h - hours) * 3600 * 1000;
+        setTimeout(() => new Notification("أسانيد — " + n, { body: "حان وقت صلاة " + n, icon: "assets/icons/icon-192.png" }), ms);
+        toast(`هينبهك لصلاة ${n} وانت فاتح الصفحة`);
+        return;
+      }
+    }
+    toast("مواقيت النهارده خلصت — التنبيه بيشتغل وانت فاتح الصفحة");
+  });
+}
+
 /* ---------------- learn / mustalah ---------------- */
 export async function learnPage() {
   return W(`

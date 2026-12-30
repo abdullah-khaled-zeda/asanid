@@ -5,7 +5,7 @@ import {
 } from "./app.js";
 
 export { chainsPage, chainPage, narratorsPage, narratorPage, searchPage, verifyPage, searchDocs, docLoc, loadIndex } from "./views2.js";
-export { networkPage, learnPage, quizPage, sourcesPage, ontologyPage, roadmapPage, reviewPage, afterRender } from "./views3.js";
+export { prayerPage, networkPage, learnPage, quizPage, sourcesPage, ontologyPage, roadmapPage, reviewPage, afterRender } from "./views3.js";
 
 const W = (inner) => `<div class="wrap">${inner}</div>`;
 export const notFound = () => W(`<h1>الصفحة غير موجودة</h1><p><a href="#/">الرجوع للرئيسية</a></p>`);

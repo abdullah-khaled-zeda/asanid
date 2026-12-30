@@ -171,7 +171,7 @@ const ROUTES = [
   [["chain", ":b", ":k"], V.chainPage],
   [["narrators"], V.narratorsPage], [["narrator", ":p"], V.narratorPage],
   [["network"], V.networkPage], [["search"], V.searchPage], [["verify"], V.verifyPage],
-  [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
+  [["prayer"], V.prayerPage], [["learn"], V.learnPage], [["quiz"], V.quizPage], [["sources"], V.sourcesPage],
   [["ontology"], V.ontologyPage], [["roadmap"], V.roadmapPage], [["review"], V.reviewPage]
 ];
 
